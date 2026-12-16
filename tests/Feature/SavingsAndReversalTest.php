@@ -97,7 +97,8 @@ class SavingsAndReversalTest extends TestCase
         $html = $this->get(route('admin.savings.index'))->assertOk()->getContent();
 
         // 17 accounts, offered in both the deposit and the withdrawal dialog
-        $this->assertSame(34, preg_match_all('/<option value="[0-9a-f-]{36}"/', $html));
+        SavingsAccount::pluck('id')->each(fn (string $id) => $this->assertSame(2, substr_count($html, $id.'\u0022,\u0022label'), "Account {$id} is missing from a picker"));
+        $this->assertSame(17, SavingsAccount::count());
     }
 
     public function test_share_purchase_uses_its_own_reference_and_rejects_future_dates(): void

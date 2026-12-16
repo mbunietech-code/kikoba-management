@@ -12,12 +12,8 @@
                 </p>
             @else
                 <x-field :label="t('common.member')" name="account_id">
-                    <x-select name="account_id" required>
-                        <option value="">{{ t('savings.chooseMember') }}</option>
-                        @foreach ($accountOptions as $option)
-                            <option value="{{ $option->id }}" @selected(old('account_id') === $option->id)>{{ $option->member?->full_name }} · {{ $option->member?->member_number }} · {{ money($option->balance) }}</option>
-                        @endforeach
-                    </x-select>
+                    <x-member-select name="account_id" :selected="old('account_id')"
+                        :options="collect($accountOptions)->map(fn ($option) => ['id' => $option->id, 'label' => $option->member?->full_name.' · '.$option->member?->member_number.' · '.money($option->balance)])" />
                 </x-field>
             @endif
             <x-field :label="t('common.amount').' ('.app('kikoba.currency').')'" name="amount">

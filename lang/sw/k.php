@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'periodMonths' => 'Muda wa marejesho (miezi)',
+        'alreadyPending' => 'Mwanachama huyu tayari ana ombi linalosubiri uamuzi.',
+        'applicationRecorded' => 'Ombi limerekodiwa. Sasa linasubiri idhini.',
+        'addProductFirst' => 'Hakuna aina ya mkopo inayotumika. Ongeza kwanza kwenye Aina za mikopo.',
         'nextPayment' => 'Rejesho linalofuata',
         'dueOn' => 'Linadaiwa :date',
         'paidOfTotal' => ':paid zimelipwa kati ya :total',
@@ -553,6 +557,10 @@ return [
         ],
     ],
     'insurance' => [
+        'enroll' => 'Sajili mwanachama kwenye bima',
+        'enrolled' => 'Mwanachama amesajiliwa kwenye bima.',
+        'alreadyEnrolled' => 'Mwanachama huyu tayari ana bima inayotumika.',
+        'enrollFirst' => 'Bado hakuna mwanachama mwenye bima. Bonyeza "Sajili mwanachama kwenye bima" kwanza.',
         'markPaid' => 'Weka kuwa limelipwa',
         'confirmReject' => 'Kataa dai hili?',
         'confirmApprove' => 'Idhinisha dai hili kwa :amount?',

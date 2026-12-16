@@ -50,10 +50,8 @@
               x-data="{ qty: {{ (int) old('quantity', 1) }}, price: {{ (int) old('price_per_share', $sharePrice ?? 0) }}, busy: false }" x-on:submit="busy = true">
             @csrf
             <x-field :label="t('common.member')" name="member_id">
-                <x-select name="member_id" required>
-                    <option value="">{{ t('savings.chooseMember') }}</option>
-                    @foreach ($members as $m)<option value="{{ $m->id }}" @selected(old('member_id') === $m->id)>{{ $m->full_name }} — {{ $m->member_number }}</option>@endforeach
-                </x-select>
+                <x-member-select name="member_id" :selected="old('member_id')"
+                    :options="$members->map(fn ($m) => ['id' => $m->id, 'label' => $m->full_name.' — '.$m->member_number])" />
             </x-field>
             <div class="grid grid-cols-2 gap-4">
                 <x-field :label="t('shares.quantity')" name="quantity"><x-input type="number" name="quantity" min="1" step="1" required x-model.number="qty" /></x-field>

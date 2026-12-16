@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\InsuranceAccount;
 use App\Models\InsuranceClaim;
 use App\Models\InsuranceContribution;
+use App\Models\Member;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class InsuranceController extends Controller
 {
@@ -16,9 +18,12 @@ class InsuranceController extends Controller
         $orgId = app('kikoba.org')->id;
         $tab = $request->get('tab', 'accounts');
 
-        $accounts = InsuranceAccount::where('organization_id', $orgId)->with('member')
+        $search = fn ($query) => $query->when($request->q, fn ($q, $term) => $q->whereHas('member', fn ($m) => $m
+            ->where(fn ($w) => $w->where('full_name', 'like', "%$term%")->orWhere('member_number', 'like', "%$term%")->orWhere('phone', 'like', "%$term%"))));
+
+        $accounts = InsuranceAccount::where('organization_id', $orgId)->with('member')->tap($search)
             ->withSum('contributions as total_contributed', 'amount')->paginate(15, ['*'], 'a')->withQueryString();
-        $claims = InsuranceClaim::where('organization_id', $orgId)->with('member')->latest('submitted_at')
+        $claims = InsuranceClaim::where('organization_id', $orgId)->with('member')->tap($search)->latest('submitted_at')
             ->paginate(15, ['*'], 'c')->withQueryString();
 
         $summary = [
@@ -27,7 +32,34 @@ class InsuranceController extends Controller
             'covered' => InsuranceAccount::where('organization_id', $orgId)->where('status', 'active')->count(),
         ];
 
-        return view('admin.insurance.index', compact('accounts', 'claims', 'summary', 'tab'));
+        // The dialogs list everyone, not just the page of the table being shown.
+        $insured = InsuranceAccount::where('organization_id', $orgId)->where('status', 'active')->with('member')->get()
+            ->sortBy('member.full_name')->values();
+        $uninsured = Member::where('organization_id', $orgId)->where('status', 'active')
+            ->whereNotIn('id', $insured->pluck('member_id'))->orderBy('full_name')->get(['id', 'full_name', 'member_number']);
+
+        return view('admin.insurance.index', compact('accounts', 'claims', 'summary', 'tab', 'insured', 'uninsured'));
+    }
+
+    public function enroll(Request $request)
+    {
+        $orgId = app('kikoba.org')->id;
+        $data = $request->validate([
+            'member_id' => ['required', Rule::exists('members', 'id')->where('organization_id', $orgId)->whereNull('deleted_at')],
+            'plan_name' => ['required', 'string', 'max:120'],
+            'monthly_contribution' => ['required', 'integer', 'min:1'],
+            'coverage_amount' => ['required', 'integer', 'min:1'],
+            'start_date' => ['required', 'date'],
+        ]);
+        $account = InsuranceAccount::firstOrNew(['organization_id' => $orgId, 'member_id' => $data['member_id']]);
+        if ($account->exists && $account->status === 'active') {
+            return back()->with('toast', t('insurance.alreadyEnrolled'))->with('toast_tone', 'error');
+        }
+        // A cancelled member keeps the same account, so their past contributions stay with it.
+        $account->fill([...$data, 'status' => 'active', 'end_date' => null])->save();
+        Audit::log($request, 'ENROLL_INSURANCE', 'InsuranceAccount', $account->id);
+
+        return back()->with('toast', t('insurance.enrolled'));
     }
 
     public function contribute(Request $request)

@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Loan;
+use App\Models\LoanProduct;
+use App\Models\Member;
 use App\Services\LoanService;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class LoanController extends Controller
 {
@@ -39,7 +43,30 @@ class LoanController extends Controller
             'byStatus' => Loan::where('organization_id', $orgId)->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status'),
         ];
 
-        return view('admin.loans.index', compact('loans', 'summary', 'tab'));
+        $members = Member::where('organization_id', $orgId)->where('status', 'active')->orderBy('full_name')->get(['id', 'full_name', 'member_number']);
+        $products = LoanProduct::where('organization_id', $orgId)->where('status', 'active')->orderBy('name')->get();
+
+        return view('admin.loans.index', compact('loans', 'summary', 'tab', 'members', 'products'));
+    }
+
+    /** Staff file an application on a member's behalf; it then waits for approval like any other. */
+    public function store(Request $request)
+    {
+        $orgId = app('kikoba.org')->id;
+        $product = LoanProduct::where('organization_id', $orgId)->where('status', 'active')->find($request->input('loan_product_id'));
+        $data = $request->validate([
+            'member_id' => ['required', Rule::exists('members', 'id')->where('organization_id', $orgId)->where('status', 'active')->whereNull('deleted_at')],
+            'loan_product_id' => ['required', Rule::in([$product?->id])],
+            'amount' => ['required', 'integer', 'min:'.($product->minimum_amount ?? 1), 'max:'.($product->maximum_amount ?? 0)],
+            'period' => ['required', 'integer', 'min:1', 'max:'.($product->repayment_period ?? 1)],
+            'purpose' => ['required', 'string', 'max:255'],
+        ]);
+        if (Loan::where('member_id', $data['member_id'])->whereIn('status', self::TABS['applications'])->exists()) {
+            return back()->withInput()->with('toast', t('loans.alreadyPending'))->with('toast_tone', 'error');
+        }
+        $loan = DB::transaction(fn () => $this->loans->submitApplication($request, $this->loans->apply($request, $data)));
+
+        return redirect()->route('admin.loans.show', $loan)->with('toast', t('loans.applicationRecorded'));
     }
 
     public function show(Request $request, Loan $loan)

@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'periodMonths' => 'Repayment period (months)',
+        'alreadyPending' => 'This member already has an application awaiting a decision.',
+        'applicationRecorded' => 'Application recorded. It is now awaiting approval.',
+        'addProductFirst' => 'There is no active loan product. Add one under Loan products first.',
         'nextPayment' => 'Next payment',
         'dueOn' => 'Due :date',
         'paidOfTotal' => ':paid paid of :total',
@@ -553,6 +557,10 @@ return [
         ],
     ],
     'insurance' => [
+        'enroll' => 'Register member for cover',
+        'enrolled' => 'Member registered for insurance.',
+        'alreadyEnrolled' => 'This member already has active cover.',
+        'enrollFirst' => 'No member has active cover yet. Use "Register member for cover" first.',
         'markPaid' => 'Mark paid',
         'confirmReject' => 'Reject this claim?',
         'confirmApprove' => 'Approve this claim for :amount?',

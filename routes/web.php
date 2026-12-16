@@ -92,6 +92,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class, EnsureStaff::class])->p
 
     Route::controller(Admin\LoanController::class)->prefix('loans')->name('loans.')->group(function () {
         Route::get('/', 'index')->name('index')->can('loans.view');
+        Route::post('/', 'store')->name('store')->can('loans.apply');
         Route::get('/{loan}', 'show')->name('show')->can('loans.view');
         Route::post('/{loan}/approve', 'approve')->name('approve')->can('loans.approve');
         Route::post('/{loan}/reject', 'reject')->name('reject')->can('loans.reject');
@@ -119,6 +120,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class, EnsureStaff::class])->p
 
     Route::controller(Admin\InsuranceController::class)->prefix('insurance')->name('insurance.')->middleware('feature:insurance')->group(function () {
         Route::get('/', 'index')->name('index')->can('insurance.view');
+        Route::post('/accounts', 'enroll')->name('accounts.store')->can('insurance.manage');
         Route::post('/contribute', 'contribute')->name('contribute')->can('insurance.manage');
         Route::post('/claims', 'fileClaim')->name('claims.store')->can('insurance.manage');
         Route::post('/claims/{claim}/decide', 'decideClaim')->name('claims.decide')->can('insurance.manage');

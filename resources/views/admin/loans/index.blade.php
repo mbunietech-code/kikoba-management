@@ -1,7 +1,10 @@
 @php $title = t('loans.title'); @endphp
 <x-layouts.app :title="$title">
     <x-page-header :title="t('loans.title')" :subtitle="t('loans.subtitle')">
-        <x-slot:actions><x-btn variant="outlined" :href="route('admin.products.index')" icon="rectangle-stack">{{ t('nav.loanProducts') }}</x-btn></x-slot:actions>
+        <x-slot:actions>
+            <x-btn variant="outlined" :href="route('admin.products.index')" icon="rectangle-stack">{{ t('nav.loanProducts') }}</x-btn>
+            @can('loans.apply')<x-btn icon="plus" x-data x-on:click="$dispatch('open-modal','loan')">{{ t('loans.newApplication') }}</x-btn>@endcan
+        </x-slot:actions>
     </x-page-header>
 
     <div class="grid gap-4 lg:grid-cols-[1fr_1fr_1fr_280px]">
@@ -43,4 +46,27 @@
         </table>
         @if ($loans->hasPages())<div class="border-t border-neutral-100 px-4 py-3">{{ $loans->links() }}</div>@endif
     </x-card>
+
+    @can('loans.apply')
+        <x-modal name="loan" :title="t('loans.newApplication')">
+            <form method="POST" action="{{ route('admin.loans.store') }}" class="grid gap-4" x-data="{ busy: false }" x-on:submit="busy = true">
+                @csrf
+                @if ($products->isEmpty())<p class="rounded-md bg-amber-50 px-3 py-2 text-[13px] text-amber-800">{{ t('loans.addProductFirst') }}</p>@endif
+                <x-field :label="t('common.member')" name="member_id">
+                    <x-member-select name="member_id" :selected="old('member_id')" :options="$members->map(fn ($m) => ['id' => $m->id, 'label' => $m->full_name.' — '.$m->member_number])" />
+                </x-field>
+                <x-field :label="t('loans.product')" name="loan_product_id">
+                    <x-select name="loan_product_id" required>
+                        @foreach ($products as $p)<option value="{{ $p->id }}" @selected(old('loan_product_id') === $p->id)>{{ $p->name }} ({{ money($p->minimum_amount) }} – {{ money($p->maximum_amount) }}, ≤ {{ $p->repayment_period }})</option>@endforeach
+                    </x-select>
+                </x-field>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-field :label="t('common.amount')" name="amount"><x-input type="number" name="amount" min="1" step="1" required value="{{ old('amount') }}" /></x-field>
+                    <x-field :label="t('loans.periodMonths')" name="period"><x-input type="number" name="period" min="1" step="1" required value="{{ old('period') }}" /></x-field>
+                </div>
+                <x-field :label="t('loans.purpose')" name="purpose"><x-input name="purpose" maxlength="255" required value="{{ old('purpose') }}" /></x-field>
+                <button class="k-btn k-btn-primary" x-bind:disabled="busy">{{ t('common.submit') }}</button>
+            </form>
+        </x-modal>
+    @endcan
 </x-layouts.app>

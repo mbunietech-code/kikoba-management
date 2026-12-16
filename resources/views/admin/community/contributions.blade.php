@@ -124,10 +124,8 @@
                   x-on:submit="busy = true">
                 @csrf
                 <x-field :label="t('common.member')" name="member_id">
-                    <x-select name="member_id" required x-model="member">
-                        <option value="">{{ t('savings.chooseMember') }}</option>
-                        @foreach ($members as $m)<option value="{{ $m->id }}">{{ $m->full_name }} — {{ $m->member_number }}</option>@endforeach
-                    </x-select>
+                    <x-member-select name="member_id" x-model="member"
+                        :options="$members->map(fn ($m) => ['id' => $m->id, 'label' => $m->full_name.' — '.$m->member_number])" />
                 </x-field>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field :label="t('community.jamii').' ('.app('kikoba.currency').')'" :hint="t('community.standard').' '.num($rates['jamii'])" name="jamii_amount">
