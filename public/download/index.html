@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="sw">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Umoja Group — Pakua app</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; }
+        body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; padding: 40px 16px; line-height: 1.6; }
+        main { max-width: 475px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 40px; }
+        .brand { display: inline-flex; align-items: center; gap: 10px; text-align: left; }
+        .logo { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background: #115e59; color: #fff; font-weight: 700; font-size: 14px; }
+        h1 { font-size: 18px; line-height: 1.2; }
+        .brand p { font-size: 12px; color: #64748b; }
+        .lead { margin-top: 12px; font-size: 13px; font-weight: 500; color: #64748b; }
+        .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+        .card { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+        .icon { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; margin-bottom: 14px; }
+        .icon.android { background: #ecfdf5; color: #10b981; }
+        .icon svg { width: 18px; height: 18px; fill: currentColor; }
+        h2 { font-size: 14px; }
+        .card p { font-size: 11.5px; color: #64748b; margin-top: 6px; }
+        .action { margin-top: auto; padding-top: 16px; }
+        .button { display: block; text-align: center; padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none; background: #115e59; color: #fff; border: 1px solid #115e59; }
+        a.button:hover { background: #134e4a; }
+        a.button:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
+        .button.soon { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+        .card .meta { font-size: 11px; color: #94a3b8; margin-top: 8px; }
+        footer { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 32px; }
+        footer a { color: inherit; }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div class="brand">
+            <span class="logo" aria-hidden="true">UG</span>
+            <div>
+                <h1>Umoja Group</h1>
+                <p>Akiba, hisa na mikopo</p>
+            </div>
+        </div>
+        <p class="lead">Fuatilia akiba, hisa na mikopo yako kwenye simu — chagua kifaa chako.</p>
+    </header>
+
+    <div class="cards">
+        <section class="card">
+            <span class="icon android" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0v1H6v-1Zm0 2h12v6a1.5 1.5 0 0 1-1.5 1.5H16V22a1.25 1.25 0 0 1-2.5 0v-2.5h-3V22A1.25 1.25 0 0 1 8 22v-2.5h-.5A1.5 1.5 0 0 1 6 18v-6Zm-2.75 0c.69 0 1.25.56 1.25 1.25v4a1.25 1.25 0 0 1-2.5 0v-4c0-.69.56-1.25 1.25-1.25Zm17.5 0c.69 0 1.25.56 1.25 1.25v4a1.25 1.25 0 0 1-2.5 0v-4c0-.69.56-1.25 1.25-1.25ZM8.2 2.2a.5.5 0 0 1 .7.1l1.2 1.7-.9.6L8 2.9a.5.5 0 0 1 .2-.7Zm7.6 0a.5.5 0 0 1 .2.7l-1.2 1.7-.9-.6 1.2-1.7a.5.5 0 0 1 .7-.1Z"/></svg>
+            </span>
+            <h2>Android</h2>
+            <p>Pakua faili la APK na uliweke moja kwa moja kwenye simu au tablet yako.</p>
+            <p>Simu ikiuliza, ruhusu “Install unknown apps” kwa kivinjari chako.</p>
+            <div class="action">
+                <a class="button" href="apk/umoja-group.apk" download>Pakua APK ↓</a>
+                <p class="meta">51.1 MB · v1.1.0</p>
+            </div>
+        </section>
+
+        <section class="card">
+            <span class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16.4 12.7c0-2.4 2-3.6 2.100-3.700-1.150-1.660-2.920-1.890-3.550-1.910-1.500-.15-2.940.89-3.700.89-.77 0-1.940-.87-3.190-.85-1.640.02-3.160.96-4 2.420-1.710 2.960-.44 7.340 1.220 9.740.82 1.180 1.780 2.490 3.050 2.440 1.230-.05 1.690-.79 3.170-.79s1.900.79 3.190.76c1.320-.02 2.160-1.190 2.960-2.370.94-1.360 1.320-2.690 1.340-2.760-.03-.01-2.570-.99-2.600-3.920ZM14 5.600c.67-.82 1.130-1.950 1-3.080-.97.04-2.150.65-2.840 1.460-.62.72-1.170 1.880-1.020 2.980 1.080.08 2.180-.55 2.860-1.360Z"/></svg>
+            </span>
+            <h2>iPhone &amp; iPad</h2>
+            <p>Kwa sasa tumia mfumo kupitia kivinjari chako.</p>
+            <p><a href="/login">Fungua mfumo mtandaoni</a></p>
+            <div class="action">
+                <span class="button soon">Inakuja hivi karibuni</span>
+            </div>
+        </section>
+    </div>
+
+    <footer>© 2026 Umoja Group</footer>
+</main>
+</body>
+</html>
