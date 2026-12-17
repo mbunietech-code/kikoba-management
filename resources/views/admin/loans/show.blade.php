@@ -254,7 +254,7 @@
                     @csrf @method('PUT')
                     <p class="text-[13.5px] leading-relaxed text-neutral-700">{{ t('loans.changeDateHint') }}</p>
                     <x-field class="mt-4" :label="t('loans.disbursementDate')" name="disbursement_date">
-                        <x-input type="date" name="disbursement_date" min="{{ $loan->application_date?->toDateString() }}" max="{{ ($loan->repayments->min('payment_date') ?? now())->toDateString() }}" value="{{ old('disbursement_date', $loan->disbursement_date?->toDateString()) }}" required />
+                        <x-input type="date" name="disbursement_date" max="{{ ($loan->repayments->min('payment_date') ?? now())->toDateString() }}" value="{{ old('disbursement_date', $loan->disbursement_date?->toDateString()) }}" required />
                     </x-field>
                     <div class="mt-5 flex justify-end gap-2">
                         <button type="button" class="k-btn k-btn-outlined" x-on:click="$dispatch('close-modal','redate')">{{ t('common.cancel') }}</button>

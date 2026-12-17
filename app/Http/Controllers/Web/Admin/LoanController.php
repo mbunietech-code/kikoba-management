@@ -171,7 +171,7 @@ class LoanController extends Controller
     public function redate(Request $request, Loan $loan)
     {
         $data = $request->validate([
-            'disbursement_date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.($loan->application_date?->toDateString() ?? '1970-01-01')],
+            'disbursement_date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:2000-01-01'],
         ]);
         try {
             $this->loans->changeDisbursementDate($request, $loan->id, $data['disbursement_date']);

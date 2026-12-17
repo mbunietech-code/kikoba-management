@@ -194,6 +194,13 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $paidOut])->assertSessionHasNoErrors();
         $this->assertSame($paidOut, $loan->fresh()->disbursement_date->toDateString());
         $this->assertSame(10_000, $loan->fresh()->amount_paid);
+
+        // earlier than the application: the application and approval dates follow it back
+        $longAgo = now()->subDays(90)->toDateString();
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $longAgo])->assertSessionHasNoErrors();
+        $this->assertSame($longAgo, $loan->fresh()->application_date->toDateString());
+        $this->assertSame($longAgo, $loan->fresh()->approval_date->toDateString());
+        $this->assertSame($longAgo, LoanApplication::sole()->submitted_at->toDateString());
         $this->assertSame(1, $loan->repayments()->count());
     }
 

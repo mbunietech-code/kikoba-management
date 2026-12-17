@@ -275,11 +275,21 @@ class LoanService
                     'status' => $row->status === 'overdue' ? ($row->amount_paid > 0 ? 'partial' : 'pending') : $row->status,
                 ]);
             }
-            $loan->update([
+            // the loan cannot have been applied for or approved after it was paid out
+            $earlier = [];
+            foreach (['application_date', 'approval_date'] as $field) {
+                if ($loan->{$field} && $loan->{$field}->gt($start)) {
+                    $earlier[$field] = $start->toDateString();
+                }
+            }
+            $loan->update($earlier + [
                 'disbursement_date' => $start->toDateString(),
                 'maturity_date' => $start->copy()->addMonths($loan->period)->toDateString(),
                 'status' => 'active',
             ]);
+            if (isset($earlier['application_date']) && $loan->loan_application_id) {
+                LoanApplication::whereKey($loan->loan_application_id)->update(['submitted_at' => $start->copy()->setTimeFrom(now())]);
+            }
 
             $txn = Transaction::where('member_id', $loan->member_id)->where('type', 'LOAN_DISBURSEMENT')
                 ->where('description', "Disbursement of {$loan->loan_number}")->first();
