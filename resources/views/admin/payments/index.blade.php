@@ -53,7 +53,7 @@
                 <x-field :label="t('payments.chooseLoan')">
                     <x-member-select name="loan_id" x-model="loan" :options="$runningLoans->map(fn ($l) => ['id' => $l->id, 'label' => $l->member->full_name.' — '.$l->loan_number.' — '.t('loans.outstanding').' '.money($l->outstanding_balance).($l->amountDueNow() > 0 ? ' — '.t('loans.dueNow').' '.money($l->amountDueNow()) : '')])" />
                 </x-field>
-                <x-field :label="t('common.amount')"><x-input type="number" name="amount" min="1" step="1" required inputmode="numeric" /></x-field>
+                <x-field :label="t('common.amount')" :hint="t('loans.zeroHint')"><x-input type="number" name="amount" min="0" step="1" required inputmode="numeric" /></x-field>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field :label="t('payments.method')"><x-select name="method">@foreach (['cash','mobile_money','bank'] as $m)<option value="{{ $m }}">{{ t("payments.methods.$m") }}</option>@endforeach</x-select></x-field>
                     <x-field :label="t('common.date')"><x-input type="date" name="date" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required /></x-field>

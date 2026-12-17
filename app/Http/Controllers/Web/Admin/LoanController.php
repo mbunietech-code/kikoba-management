@@ -188,7 +188,7 @@ class LoanController extends Controller
             return back()->with('toast', t('loans.notRepayable'))->with('toast_tone', 'error');
         }
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:1', 'max:'.$loan->outstanding_balance],
+            'amount' => ['required', 'integer', 'min:0', 'max:'.$loan->outstanding_balance],
             'method' => ['nullable', 'in:mobile_money,bank,card,cash,manual'],
             'date' => ['nullable', 'date', 'before_or_equal:today'],
         ]);

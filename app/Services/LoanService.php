@@ -263,7 +263,7 @@ class LoanService
                 throw new RuntimeException('The payout date can only be changed on a running loan.');
             }
             $start = Carbon::parse($date)->startOfDay();
-            $firstRepayment = $loan->repayments()->min('payment_date');
+            $firstRepayment = $loan->repayments()->where('total_paid', '>', 0)->min('payment_date');
             if ($firstRepayment && $start->toDateString() > Carbon::parse($firstRepayment)->toDateString()) {
                 throw new RuntimeException('The payout date cannot be after the first repayment ('.Carbon::parse($firstRepayment)->toDateString().').');
             }
@@ -346,6 +346,22 @@ class LoanService
             }
             if ($amount > $loan->outstanding_balance) {
                 abort(422, 'Repayment is more than the outstanding balance of '.money($loan->outstanding_balance).'.');
+            }
+
+            // 0 = the member paid nothing this time: keep a line in the history, touch no balance or books
+            if ($amount === 0) {
+                $missed = LoanRepayment::create([
+                    'organization_id' => $loan->organization_id,
+                    'loan_id' => $loan->id,
+                    'member_id' => $loan->member_id,
+                    'total_paid' => 0,
+                    'payment_date' => $data['date'] ?? now()->toDateString(),
+                    'reference' => 'NO-PAYMENT',
+                    'method' => $data['method'] ?? 'cash',
+                ]);
+                Audit::log($request, 'NO_REPAYMENT', 'Loan', $loan->id, null, ['date' => $missed->payment_date->toDateString()]);
+
+                return $missed;
             }
 
             // allocate: penalty -> interest -> fees -> principal, across due schedule rows

@@ -9,6 +9,7 @@ use App\Models\LoanApplication;
 use App\Models\LoanProduct;
 use App\Models\Member;
 use App\Models\Organization;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -225,6 +226,25 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         // paying more than is due moves ahead and nothing is owed now
         $this->post(route('admin.loans.repay', $loan), ['amount' => 30_000, 'method' => 'cash'])->assertSessionHasNoErrors();
         $this->assertSame(0, $loan->fresh(['schedule'])->amountDueNow());
+    }
+
+    public function test_zero_records_a_month_without_payment_and_changes_nothing(): void
+    {
+        $product = $this->product();
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka', 'application_date' => now()->subDays(45)->toDateString()]);
+        $loan = Loan::sole();
+        $this->post(route('admin.loans.approve', $loan));
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => now()->subDays(40)->toDateString()]);
+        $before = [$loan->fresh()->outstanding_balance, Transaction::count(), JournalEntry::count()];
+
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 0, 'method' => 'cash', 'date' => now()->subDays(10)->toDateString()])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $loan->repayments()->count());
+        $this->assertSame(0, $loan->repayments()->first()->total_paid);
+        $this->assertSame($before, [$loan->fresh()->outstanding_balance, Transaction::count(), JournalEntry::count()]);
+        $this->assertSame(0, $loan->fresh()->amount_paid);
+        $this->post(route('admin.loans.repay', $loan), ['amount' => -5])->assertSessionHasErrors('amount');
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => now()->subDays(5)->toDateString()])->assertSessionHasNoErrors();
     }
 
     private function product(): LoanProduct

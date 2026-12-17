@@ -193,8 +193,8 @@
                     @if ($dueNow > 0) · {{ t('loans.dueNow') }}: <b class="{{ $inArrears > 0 ? 'text-red-700' : 'text-neutral-900' }}">{{ money($dueNow) }}</b> @endif
                     @if ($nextDue) · {{ t('loans.nextPayment') }}: <b class="text-neutral-900">{{ money($nextDueAmount) }}</b> ({{ fdate($nextDue->due_date) }}) @endif
                 </p>
-                <x-field :label="t('common.amount')" name="amount">
-                    <x-input type="number" name="amount" min="1" max="{{ $loan->outstanding_balance }}" step="1" required inputmode="numeric"
+                <x-field :label="t('common.amount')" :hint="t('loans.zeroHint')" name="amount">
+                    <x-input type="number" name="amount" min="0" max="{{ $loan->outstanding_balance }}" step="1" required inputmode="numeric"
                              value="{{ old('amount', min($loan->outstanding_balance, $dueNow ?: ($nextDueAmount ?: $loan->outstanding_balance))) }}" />
                 </x-field>
                 <div class="grid gap-4 sm:grid-cols-2">
