@@ -393,6 +393,8 @@ return [
         ],
     ],
     'loans' => [
+        'dueNow' => 'Due now',
+        'includesArrears' => 'Includes :amount unpaid from :count earlier month(s)',
         'changeDate' => 'Change payout date',
         'changeDateHint' => 'Moves the payout date, repayment schedule, maturity date and the books entry to the date you choose. An application or approval date later than that is set to it as well. Repayments already recorded stay as they are, but the new date cannot be after the first repayment.',
         'dateChanged' => 'Payout date changed; the schedule was recalculated from it.',

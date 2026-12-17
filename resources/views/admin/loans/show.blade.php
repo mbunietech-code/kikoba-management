@@ -7,7 +7,11 @@
     $isApplication = in_array($loan->status, ['draft','submitted','under_review'], true);
     $canDelete = $loan->disbursement_date === null && in_array($loan->status, ['draft','submitted','under_review','approved','rejected','cancelled'], true);
     $isRunning = in_array($loan->status, ['active','overdue','disbursed','defaulted'], true);
-    $nextDue = $loan->schedule->first(fn ($r) => $r->status !== 'paid');
+    $dueNow = $loan->amountDueNow();
+    $inArrears = $loan->amountInArrears();
+    $arrearsMonths = $loan->schedule->filter(fn ($r) => $r->status !== 'paid' && $r->due_date->lt(now()->startOfDay()))->count();
+    // the next instalment that is not due yet
+    $nextDue = $loan->schedule->first(fn ($r) => $r->status !== 'paid' && $r->due_date->gt(now()->startOfDay()));
     $nextDueAmount = $nextDue ? max(0, $nextDue->total_due - $nextDue->amount_paid) : 0;
     $overdueRows = $loan->schedule->where('status', 'overdue');
     $overdueAmount = $overdueRows->sum(fn ($r) => $r->total_due - $r->amount_paid);
@@ -68,6 +72,13 @@
                 <p class="mt-1 font-display text-[22px] font-bold text-neutral-900">{{ money($loan->outstanding_balance) }}</p>
                 <div class="mt-3"><x-progress :value="$loan->total_amount ? $loan->amount_paid / $loan->total_amount * 100 : 0" showLabel :tone="$loan->status==='overdue'?'danger':'tertiary'" /></div>
                 <p class="mt-1.5 text-[12px] text-neutral-500">{{ t('loans.paidOfTotal', ['paid' => money($loan->amount_paid), 'total' => money($loan->total_amount)]) }}</p>
+                @if ($isRunning && $dueNow > 0)
+                    <div class="mt-4 border-t border-neutral-100 pt-3">
+                        <p class="text-[12.5px] font-medium text-neutral-500">{{ t('loans.dueNow') }}</p>
+                        <p class="mt-0.5 text-[15px] font-semibold {{ $inArrears > 0 ? 'text-red-700' : 'text-neutral-900' }}">{{ money($dueNow) }}</p>
+                        @if ($inArrears > 0)<p class="text-[12px] text-red-700">{{ t('loans.includesArrears', ['amount' => money($inArrears), 'count' => $arrearsMonths]) }}</p>@endif
+                    </div>
+                @endif
                 @if ($isRunning && $nextDue)
                     <div class="mt-4 border-t border-neutral-100 pt-3">
                         <p class="text-[12.5px] font-medium text-neutral-500">{{ t('loans.nextPayment') }}</p>
@@ -179,11 +190,12 @@
                 @csrf
                 <p class="rounded-md bg-neutral-50 px-3 py-2 text-[13px] text-neutral-600">
                     {{ t('loans.outstanding') }}: <b class="text-neutral-900">{{ money($loan->outstanding_balance) }}</b>
+                    @if ($dueNow > 0) · {{ t('loans.dueNow') }}: <b class="{{ $inArrears > 0 ? 'text-red-700' : 'text-neutral-900' }}">{{ money($dueNow) }}</b> @endif
                     @if ($nextDue) · {{ t('loans.nextPayment') }}: <b class="text-neutral-900">{{ money($nextDueAmount) }}</b> ({{ fdate($nextDue->due_date) }}) @endif
                 </p>
                 <x-field :label="t('common.amount')" name="amount">
                     <x-input type="number" name="amount" min="1" max="{{ $loan->outstanding_balance }}" step="1" required inputmode="numeric"
-                             value="{{ old('amount', $nextDueAmount ?: $loan->outstanding_balance) }}" />
+                             value="{{ old('amount', min($loan->outstanding_balance, $dueNow ?: ($nextDueAmount ?: $loan->outstanding_balance))) }}" />
                 </x-field>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-field :label="t('payments.method')" name="method">

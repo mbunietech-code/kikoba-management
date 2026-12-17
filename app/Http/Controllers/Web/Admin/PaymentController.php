@@ -30,7 +30,7 @@ class PaymentController extends Controller
         ];
 
         $runningLoans = Loan::where('organization_id', $orgId)->whereIn('status', ['active', 'disbursed', 'overdue', 'defaulted'])
-            ->where('outstanding_balance', '>', 0)->with('member')->get()->sortBy('member.full_name')->values();
+            ->where('outstanding_balance', '>', 0)->with('member', 'schedule')->get()->sortBy('member.full_name')->values();
 
         return view('admin.payments.index', compact('payments', 'summary', 'runningLoans'));
     }

@@ -51,7 +51,7 @@
                 @csrf
                 <p class="text-[13px] text-neutral-600">{{ t('payments.repaymentHint') }}</p>
                 <x-field :label="t('payments.chooseLoan')">
-                    <x-member-select name="loan_id" x-model="loan" :options="$runningLoans->map(fn ($l) => ['id' => $l->id, 'label' => $l->member->full_name.' — '.$l->loan_number.' — '.t('loans.outstanding').' '.money($l->outstanding_balance)])" />
+                    <x-member-select name="loan_id" x-model="loan" :options="$runningLoans->map(fn ($l) => ['id' => $l->id, 'label' => $l->member->full_name.' — '.$l->loan_number.' — '.t('loans.outstanding').' '.money($l->outstanding_balance).($l->amountDueNow() > 0 ? ' — '.t('loans.dueNow').' '.money($l->amountDueNow()) : '')])" />
                 </x-field>
                 <x-field :label="t('common.amount')"><x-input type="number" name="amount" min="1" step="1" required inputmode="numeric" /></x-field>
                 <div class="grid gap-4 sm:grid-cols-2">

@@ -63,4 +63,28 @@ class Loan extends BaseModel
     {
         return $this->hasMany(LoanRepayment::class);
     }
+
+    /**
+     * What the member owes right now: every instalment due today or earlier that is
+     * not fully paid, so an unpaid month rolls into the next one instead of vanishing.
+     */
+    public function amountDueNow(): int
+    {
+        return $this->unpaidOnInstalmentsDue(true);
+    }
+
+    /** The part of amountDueNow() that was due before today. */
+    public function amountInArrears(): int
+    {
+        return $this->unpaidOnInstalmentsDue(false);
+    }
+
+    private function unpaidOnInstalmentsDue(bool $includeToday): int
+    {
+        $today = now()->startOfDay();
+
+        return (int) $this->schedule->filter(fn ($row) => $row->status !== 'paid'
+            && ($includeToday ? $row->due_date->lte($today) : $row->due_date->lt($today)))
+            ->sum(fn ($row) => max(0, $row->total_due - $row->amount_paid));
+    }
 }

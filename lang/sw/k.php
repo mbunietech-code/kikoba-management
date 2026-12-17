@@ -393,6 +393,8 @@ return [
         ],
     ],
     'loans' => [
+        'dueNow' => 'Kiasi cha kulipa sasa',
+        'includesArrears' => 'Inajumuisha :amount ambazo hazikulipwa za miezi :count iliyopita',
         'changeDate' => 'Badilisha tarehe ya kutoa mkopo',
         'changeDateHint' => 'Inabadilisha tarehe ya kutoa mkopo, ratiba ya marejesho, tarehe ya kuisha na rekodi ya vitabu kuwa tarehe utakayochagua. Tarehe ya maombi na ya idhini zikiwa baada ya hiyo, zinawekwa kuwa tarehe hiyo pia. Marejesho yaliyokwisha kurekodiwa yanabaki, lakini tarehe mpya haiwezi kuwa baada ya rejesho la kwanza.',
         'dateChanged' => 'Tarehe ya kutoa mkopo imebadilishwa; ratiba imehesabiwa upya kutoka kwake.',

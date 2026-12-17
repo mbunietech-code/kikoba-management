@@ -97,14 +97,14 @@ class LoanSafeguardsTest extends TestCase
         $this->assertSame(30_000, $loan->fresh()->outstanding_balance);
     }
 
-    public function test_loan_page_shows_the_overdue_warning_and_next_payment(): void
+    public function test_loan_page_shows_the_overdue_warning_and_amount_due_now(): void
     {
         $loan = $this->loan(['status' => 'active', 'total_amount' => 60_000, 'outstanding_balance' => 60_000]);
         $this->instalment($loan, 1, now()->subDays(3)->toDateString());
 
         $this->get(route('admin.loans.show', ['loan' => $loan, 'tab' => 'schedule']))
             ->assertOk()
-            ->assertSee(t('loans.nextPayment'))
+            ->assertSee(t('loans.dueNow'))
             ->assertSee(t('loans.scheduleStatus.overdue'))
             ->assertSee(t('loans.recordRepayment'));
         $this->get(route('admin.loans.index'))->assertOk()->assertSee($loan->loan_number);

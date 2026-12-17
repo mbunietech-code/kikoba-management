@@ -204,6 +204,29 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->assertSame(1, $loan->repayments()->count());
     }
 
+    public function test_unpaid_months_roll_into_the_amount_due_now(): void
+    {
+        $product = $this->product();
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka', 'application_date' => now()->subDays(80)->toDateString()]);
+        $loan = Loan::sole();
+        $this->post(route('admin.loans.approve', $loan));
+        // paid out 75 days ago: instalments 1 and 2 are past due, the third is not yet
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => now()->subDays(75)->toDateString()])->assertSessionHasNoErrors();
+
+        $loan = $loan->fresh(['schedule']);
+        $this->assertSame(42_000, $loan->amountDueNow());
+        $this->assertSame(42_000, $loan->amountInArrears());
+        $this->get(route('admin.loans.show', $loan))->assertOk()->assertSee('42,000')->assertSee('Includes');
+
+        // paying one instalment leaves one month still owed
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 21_000, 'method' => 'cash'])->assertSessionHasNoErrors();
+        $this->assertSame(21_000, $loan->fresh(['schedule'])->amountDueNow());
+
+        // paying more than is due moves ahead and nothing is owed now
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 30_000, 'method' => 'cash'])->assertSessionHasNoErrors();
+        $this->assertSame(0, $loan->fresh(['schedule'])->amountDueNow());
+    }
+
     private function product(): LoanProduct
     {
         return LoanProduct::create(['organization_id' => $this->organization->id, 'name' => 'Biashara', 'minimum_amount' => 10_000, 'maximum_amount' => 500_000, 'interest_rate' => 10, 'interest_method' => 'flat', 'repayment_period' => 12, 'repayment_frequency' => 'monthly', 'processing_fee' => 0, 'insurance_fee' => 0, 'penalty_rate' => 0, 'minimum_savings' => 0, 'minimum_shares' => 0, 'required_guarantors' => 0, 'status' => 'active']);
