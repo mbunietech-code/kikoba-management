@@ -15,10 +15,10 @@ class LoanCalculationService
      *   schedule: array<int, array{installment:int, due_date:string, principal_due:int, interest_due:int, fee_due:int, total_due:int}>
      * }
      */
-    public function quote(LoanProduct $product, int $principal, int $period, ?Carbon $start = null): array
+    public function quote(LoanProduct $product, int $principal, int $period, ?Carbon $start = null, ?float $rateOverride = null): array
     {
         $start ??= now();
-        $rate = (float) $product->interest_rate;
+        $rate = $rateOverride ?? (float) $product->interest_rate;
         $method = $product->interest_method;
 
         $interest = $method === 'flat'

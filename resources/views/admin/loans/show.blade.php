@@ -95,6 +95,7 @@
                         ['label' => t('loans.purpose'), 'value' => e($loan->purpose)],
                         ['label' => t('loans.period'), 'value' => $loan->period.' '.t('loans.months')],
                         ['label' => t('loans.frequency'), 'value' => t('loans.freq.'.$loan->repayment_frequency)],
+                        ['label' => t('loans.interestRate'), 'value' => rtrim(rtrim(number_format($loan->interest_rate ?? $loan->product->interest_rate, 2), '0'), '.').'% / '.t('loans.perYear')],
                         ['label' => t('loans.interestMethodLabel'), 'value' => t('loans.method.'.$loan->interest_method)],
                         ['label' => t('loans.applicationDate'), 'value' => fdate($loan->application_date)],
                         ['label' => t('loans.disbursementDate'), 'value' => fdate($loan->disbursement_date)],

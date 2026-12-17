@@ -52,6 +52,7 @@ class LoanService
             'requested_amount' => $data['amount'],
             'purpose' => $data['purpose'] ?? null,
             'requested_period' => $data['period'],
+            'interest_rate' => $data['interest_rate'] ?? null,
             'repayment_frequency' => $data['repayment_frequency'] ?? 'monthly',
             'status' => 'submitted',
             'submitted_at' => now(),
@@ -115,7 +116,7 @@ class LoanService
 
     private function createLoanFromApplication(LoanApplication $app, Request $request): Loan
     {
-        $q = $this->calc->quote($app->product, $app->requested_amount, $app->requested_period);
+        $q = $this->calc->quote($app->product, $app->requested_amount, $app->requested_period, null, $app->interest_rate);
         $next = Loan::count() + 1;
         while (Loan::where('loan_number', 'LN-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT))->exists()) {
             $next++;
@@ -139,6 +140,7 @@ class LoanService
             'period' => $app->requested_period,
             'repayment_frequency' => $app->repayment_frequency,
             'interest_method' => $app->product->interest_method,
+            'interest_rate' => $app->interest_rate,
             'application_date' => $app->submitted_at?->toDateString() ?? now()->toDateString(),
         ]);
     }
@@ -154,7 +156,7 @@ class LoanService
             }
 
             $start = Carbon::now();
-            $q = $this->calc->quote($loan->product, $loan->principal_amount, $loan->period, $start);
+            $q = $this->calc->quote($loan->product, $loan->principal_amount, $loan->period, $start, $loan->interest_rate);
 
             foreach ($q['schedule'] as $row) {
                 LoanRepaymentSchedule::create([

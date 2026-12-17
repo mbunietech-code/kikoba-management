@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'interestRate' => 'Interest rate',
+        'perYear' => 'per year',
+        'rateThisLoan' => 'Interest rate for this loan (% per year)',
+        'rateBlank' => 'Leave blank to use the product\'s rate',
         'periodMonths' => 'Repayment period (months)',
         'alreadyPending' => 'This member already has an application awaiting a decision.',
         'applicationRecorded' => 'Application recorded. It is now awaiting approval.',

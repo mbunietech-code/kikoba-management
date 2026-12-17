@@ -15,13 +15,14 @@ class Loan extends BaseModel
         'organization_id', 'member_id', 'loan_product_id', 'loan_application_id', 'loan_number',
         'principal_amount', 'interest_amount', 'processing_fee', 'insurance_amount', 'penalty_amount',
         'total_amount', 'amount_paid', 'outstanding_balance', 'status', 'purpose', 'period',
-        'repayment_frequency', 'interest_method', 'application_date', 'approval_date',
+        'repayment_frequency', 'interest_method', 'interest_rate', 'application_date', 'approval_date',
         'disbursement_date', 'maturity_date',
     ];
 
     protected function casts(): array
     {
         return [
+            'interest_rate' => 'float',
             'application_date' => 'date',
             'approval_date' => 'date',
             'disbursement_date' => 'date',

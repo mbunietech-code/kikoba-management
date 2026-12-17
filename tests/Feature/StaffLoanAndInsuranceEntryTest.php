@@ -73,4 +73,28 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->assertSame('submitted', Loan::sole()->status);
         $this->assertSame($this->member->id, Loan::sole()->member_id);
     }
+
+    public function test_a_rate_given_on_the_application_is_used_instead_of_the_products(): void
+    {
+        $product = LoanProduct::create(['organization_id' => $this->organization->id, 'name' => 'Biashara', 'minimum_amount' => 10_000, 'maximum_amount' => 500_000, 'interest_rate' => 10, 'interest_method' => 'flat', 'repayment_period' => 12, 'repayment_frequency' => 'monthly', 'processing_fee' => 0, 'insurance_fee' => 0, 'penalty_rate' => 0, 'minimum_savings' => 0, 'minimum_shares' => 0, 'required_guarantors' => 0, 'status' => 'active']);
+        $data = ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka'];
+
+        $this->post(route('admin.loans.store'), [...$data, 'interest_rate' => 101])->assertSessionHasErrors('interest_rate');
+        $this->post(route('admin.loans.store'), [...$data, 'interest_rate' => 24])->assertSessionHasNoErrors();
+
+        // flat: 120,000 x 24% x 6/12
+        $this->assertSame(14_400, Loan::sole()->interest_amount);
+        $this->assertSame(24.0, Loan::sole()->interest_rate);
+        $this->get(route('admin.loans.show', Loan::sole()))->assertOk()->assertSee('24% / per year');
+    }
+
+    public function test_without_a_rate_the_products_rate_applies(): void
+    {
+        $product = LoanProduct::create(['organization_id' => $this->organization->id, 'name' => 'Biashara', 'minimum_amount' => 10_000, 'maximum_amount' => 500_000, 'interest_rate' => 10, 'interest_method' => 'flat', 'repayment_period' => 12, 'repayment_frequency' => 'monthly', 'processing_fee' => 0, 'insurance_fee' => 0, 'penalty_rate' => 0, 'minimum_savings' => 0, 'minimum_shares' => 0, 'required_guarantors' => 0, 'status' => 'active']);
+
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka', 'interest_rate' => '']);
+
+        $this->assertSame(6_000, Loan::sole()->interest_amount);
+        $this->assertNull(Loan::sole()->interest_rate);
+    }
 }

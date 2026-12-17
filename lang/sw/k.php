@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'interestRate' => 'Kiwango cha riba',
+        'perYear' => 'kwa mwaka',
+        'rateThisLoan' => 'Riba ya mkopo huu (% kwa mwaka)',
+        'rateBlank' => 'Acha wazi kutumia riba ya aina ya mkopo',
         'periodMonths' => 'Muda wa marejesho (miezi)',
         'alreadyPending' => 'Mwanachama huyu tayari ana ombi linalosubiri uamuzi.',
         'applicationRecorded' => 'Ombi limerekodiwa. Sasa linasubiri idhini.',

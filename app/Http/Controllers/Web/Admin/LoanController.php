@@ -60,6 +60,7 @@ class LoanController extends Controller
             'amount' => ['required', 'integer', 'min:'.($product->minimum_amount ?? 1), 'max:'.($product->maximum_amount ?? 0)],
             'period' => ['required', 'integer', 'min:1', 'max:'.($product->repayment_period ?? 1)],
             'purpose' => ['required', 'string', 'max:255'],
+            'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
         if (Loan::where('member_id', $data['member_id'])->whereIn('status', self::TABS['applications'])->exists()) {
             return back()->withInput()->with('toast', t('loans.alreadyPending'))->with('toast_tone', 'error');
