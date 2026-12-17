@@ -491,6 +491,10 @@ return [
         ],
     ],
     'products' => [
+        'interestRateOfAmount' => 'Interest (% of the loan amount)',
+        'rateHintReducing' => 'Yearly rate, charged on the balance still owed: 12% a year = 1% a month, and the interest falls as the loan is repaid.',
+        'rateHintFlat' => 'Yearly rate on the full amount for the whole period: 12% a year = 1% a month, times the number of months.',
+        'rateHintFixed' => 'Charged once on the whole amount, whatever the period: 5% of 1,000,000 = 50,000 interest.',
         'interestRatePerYear' => 'Interest rate (% per year)',
         'interestRateHint' => '12% a year = 1% a month',
         'periodMonths' => 'Repayment period (months)',

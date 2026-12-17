@@ -150,6 +150,15 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->get(route('admin.loans.show', Loan::sole()))->assertOk()->assertSee('5% of the loan amount');
     }
 
+    public function test_the_product_form_explains_the_rate_for_each_method(): void
+    {
+        Permission::findOrCreate('products.manage', 'web');
+        auth()->user()->givePermissionTo('products.manage');
+
+        $this->get(route('admin.products.create'))->assertOk()
+            ->assertSee('Charged once on the whole amount')->assertSee('Interest (% of the loan amount)', false);
+    }
+
     private function product(): LoanProduct
     {
         return LoanProduct::create(['organization_id' => $this->organization->id, 'name' => 'Biashara', 'minimum_amount' => 10_000, 'maximum_amount' => 500_000, 'interest_rate' => 10, 'interest_method' => 'flat', 'repayment_period' => 12, 'repayment_frequency' => 'monthly', 'processing_fee' => 0, 'insurance_fee' => 0, 'penalty_rate' => 0, 'minimum_savings' => 0, 'minimum_shares' => 0, 'required_guarantors' => 0, 'status' => 'active']);

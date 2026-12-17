@@ -491,6 +491,10 @@ return [
         ],
     ],
     'products' => [
+        'interestRateOfAmount' => 'Riba (% ya kiasi cha mkopo)',
+        'rateHintReducing' => 'Riba ya mwaka, inatozwa kwenye deni lililobaki: 12% kwa mwaka = 1% kwa mwezi, na riba hupungua mkopo unavyolipwa.',
+        'rateHintFlat' => 'Riba ya mwaka kwenye kiasi chote kwa kipindi chote: 12% kwa mwaka = 1% kwa mwezi, mara idadi ya miezi.',
+        'rateHintFixed' => 'Inatozwa mara moja kwenye kiasi chote, bila kujali muda: 5% ya 1,000,000 = riba 50,000.',
         'interestRatePerYear' => 'Riba (% kwa mwaka)',
         'interestRateHint' => '12% kwa mwaka = 1% kwa mwezi',
         'periodMonths' => 'Muda wa kurejesha (miezi)',
