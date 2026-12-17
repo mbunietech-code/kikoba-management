@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'notEditable' => 'Only an application that has not been decided yet can be edited.',
+        'applicationUpdated' => 'Application updated.',
+        'cannotDelete' => 'Only a loan that was never paid out can be deleted.',
+        'confirmDelete' => 'Delete :loan for :member? It is removed completely and cannot be brought back.',
         'interestRate' => 'Interest rate',
         'perYear' => 'per year',
         'rateThisLoan' => 'Interest rate for this loan (% per year)',

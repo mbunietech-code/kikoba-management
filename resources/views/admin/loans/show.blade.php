@@ -4,6 +4,8 @@
     $stepStatus = in_array($loan->status, ['overdue', 'defaulted'], true) ? 'active' : $loan->status;
     $step = array_search($stepStatus, $workflow, true);
     $canDecide = in_array($loan->status, ['submitted','under_review']);
+    $isApplication = in_array($loan->status, ['draft','submitted','under_review'], true);
+    $canDelete = $loan->disbursement_date === null && in_array($loan->status, ['draft','submitted','under_review','approved','rejected','cancelled'], true);
     $isRunning = in_array($loan->status, ['active','overdue','disbursed','defaulted'], true);
     $nextDue = $loan->schedule->first(fn ($r) => $r->status !== 'paid');
     $nextDueAmount = $nextDue ? max(0, $nextDue->total_due - $nextDue->amount_paid) : 0;
@@ -13,6 +15,12 @@
 <x-layouts.app :title="$title">
     <x-page-header :title="$loan->loan_number" :subtitle="$loan->product->name.' · '.$loan->member->full_name" :back="route('admin.loans.index')" :backLabel="t('loans.title')">
         <x-slot:actions>
+            @if ($isApplication)
+                @can('loans.apply')<x-btn variant="outlined" icon="pencil-square" x-data x-on:click="$dispatch('open-modal','edit')">{{ t('common.edit') }}</x-btn>@endcan
+            @endif
+            @if ($canDelete)
+                @can('loans.reject')<x-btn variant="outlined" icon="trash" x-data x-on:click="$dispatch('open-modal','delete')">{{ t('common.delete') }}</x-btn>@endcan
+            @endif
             @if ($canDecide)
                 @can('loans.reject')<x-btn variant="outlined" x-data x-on:click="$dispatch('open-modal','reject')">{{ t('common.reject') }}</x-btn>@endcan
                 @can('loans.approve')<x-btn x-data x-on:click="$dispatch('open-modal','approve')">{{ t('common.approve') }}</x-btn>@endcan
@@ -193,6 +201,48 @@
         @if ($errors->hasAny(['amount', 'method', 'date']))
             <div x-data x-init="$nextTick(() => $dispatch('open-modal', 'repay'))"></div>
         @endif
+    @endif
+
+    @if ($isApplication)
+        @can('loans.apply')
+            <x-modal name="edit" :title="t('common.edit').' · '.$loan->loan_number">
+                <form method="POST" action="{{ route('admin.loans.update', $loan) }}" class="grid gap-4" x-data="{ busy: false }" x-on:submit="busy = true">
+                    @csrf @method('PUT')
+                    <x-field :label="t('common.member')" name="member_id">
+                        <x-member-select name="member_id" :selected="old('member_id', $loan->member_id)" :options="$members->map(fn ($m) => ['id' => $m->id, 'label' => $m->full_name.' — '.$m->member_number])" />
+                    </x-field>
+                    <x-field :label="t('loans.product')" name="loan_product_id">
+                        <x-select name="loan_product_id" required>
+                            @foreach ($products as $p)<option value="{{ $p->id }}" @selected(old('loan_product_id', $loan->loan_product_id) === $p->id)>{{ $p->name }} ({{ money($p->minimum_amount) }} – {{ money($p->maximum_amount) }}, ≤ {{ $p->repayment_period }})</option>@endforeach
+                        </x-select>
+                    </x-field>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-field :label="t('common.amount')" name="amount"><x-input type="number" name="amount" min="1" step="1" required value="{{ old('amount', $loan->principal_amount) }}" /></x-field>
+                        <x-field :label="t('loans.periodMonths')" name="period"><x-input type="number" name="period" min="1" step="1" required value="{{ old('period', $loan->period) }}" /></x-field>
+                    </div>
+                    <x-field :label="t('loans.rateThisLoan')" :hint="t('loans.rateBlank')" name="interest_rate">
+                        <x-input type="number" name="interest_rate" min="0" max="100" step="0.01" inputmode="decimal" value="{{ old('interest_rate', $loan->interest_rate) }}" />
+                    </x-field>
+                    <x-field :label="t('loans.purpose')" name="purpose"><x-input name="purpose" maxlength="255" required value="{{ old('purpose', $loan->purpose) }}" /></x-field>
+                    <button class="k-btn k-btn-primary" x-bind:disabled="busy">{{ t('common.saveChanges') }}</button>
+                </form>
+            </x-modal>
+            @if ($errors->any())<div x-data x-init="$nextTick(() => $dispatch('open-modal', 'edit'))"></div>@endif
+        @endcan
+    @endif
+    @if ($canDelete)
+        @can('loans.reject')
+            <x-modal name="delete" :title="t('common.delete')" size="sm">
+                <form method="POST" action="{{ route('admin.loans.destroy', $loan) }}" x-data="{ busy: false }" x-on:submit="busy = true">
+                    @csrf @method('DELETE')
+                    <p class="text-[13.5px] leading-relaxed text-neutral-700">{{ t('loans.confirmDelete', ['loan' => $loan->loan_number, 'member' => $loan->member->full_name]) }}</p>
+                    <div class="mt-5 flex justify-end gap-2">
+                        <button type="button" class="k-btn k-btn-outlined" x-on:click="$dispatch('close-modal','delete')">{{ t('common.cancel') }}</button>
+                        <button class="k-btn k-btn-danger" x-bind:disabled="busy">{{ t('common.delete') }}</button>
+                    </div>
+                </form>
+            </x-modal>
+        @endcan
     @endif
 
     @foreach ([

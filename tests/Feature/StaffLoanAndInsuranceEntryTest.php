@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\InsuranceAccount;
 use App\Models\Loan;
+use App\Models\LoanApplication;
 use App\Models\LoanProduct;
 use App\Models\Member;
 use App\Models\Organization;
@@ -28,7 +29,7 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->organization = Organization::create(['name' => 'Umoja Test', 'code' => 'TEST']);
         $this->member = Member::factory()->create(['organization_id' => $this->organization->id, 'full_name' => 'Amina Juma', 'status' => 'active']);
         $staff = User::factory()->create(['organization_id' => $this->organization->id]);
-        foreach (['insurance.view', 'insurance.manage', 'loans.view', 'loans.apply'] as $permission) {
+        foreach (['insurance.view', 'insurance.manage', 'loans.view', 'loans.apply', 'loans.reject'] as $permission) {
             $staff->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
         $this->actingAs($staff);
@@ -96,5 +97,49 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
 
         $this->assertSame(6_000, Loan::sole()->interest_amount);
         $this->assertNull(Loan::sole()->interest_rate);
+    }
+
+    public function test_an_application_entered_by_mistake_can_be_edited_until_it_is_decided(): void
+    {
+        $product = $this->product();
+        $other = Member::factory()->create(['organization_id' => $this->organization->id, 'status' => 'active']);
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 100_000, 'period' => 6, 'purpose' => 'Duka']);
+        $loan = Loan::sole();
+
+        $this->get(route('admin.loans.show', $loan))->assertOk()->assertSee(route('admin.loans.update', $loan), false);
+        $this->put(route('admin.loans.update', $loan), ['member_id' => $other->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Shamba', 'interest_rate' => 24])->assertSessionHasNoErrors();
+
+        $loan->refresh();
+        $this->assertSame($other->id, $loan->member_id);
+        $this->assertSame(120_000, $loan->principal_amount);
+        $this->assertSame(14_400, $loan->interest_amount);
+        $this->assertSame(134_400, $loan->outstanding_balance);
+        $this->assertSame(120_000, LoanApplication::sole()->requested_amount);
+
+        $loan->update(['status' => 'approved']);
+        $this->put(route('admin.loans.update', $loan), ['member_id' => $other->id, 'loan_product_id' => $product->id, 'amount' => 50_000, 'period' => 6, 'purpose' => 'x'])->assertSessionHas('toast_tone', 'error');
+        $this->assertSame(120_000, $loan->fresh()->principal_amount);
+    }
+
+    public function test_a_loan_that_never_paid_out_can_be_deleted_but_a_running_one_cannot(): void
+    {
+        $product = $this->product();
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 100_000, 'period' => 6, 'purpose' => 'Duka']);
+        $loan = Loan::sole();
+        $loan->update(['status' => 'rejected']);
+
+        $this->delete(route('admin.loans.destroy', $loan))->assertRedirect(route('admin.loans.index'));
+        $this->assertSame(0, Loan::count());
+        $this->assertSame(0, LoanApplication::count());
+
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 100_000, 'period' => 6, 'purpose' => 'Duka']);
+        Loan::sole()->update(['status' => 'active', 'disbursement_date' => now()->toDateString()]);
+        $this->delete(route('admin.loans.destroy', Loan::sole()))->assertSessionHas('toast_tone', 'error');
+        $this->assertSame(1, Loan::count());
+    }
+
+    private function product(): LoanProduct
+    {
+        return LoanProduct::create(['organization_id' => $this->organization->id, 'name' => 'Biashara', 'minimum_amount' => 10_000, 'maximum_amount' => 500_000, 'interest_rate' => 10, 'interest_method' => 'flat', 'repayment_period' => 12, 'repayment_frequency' => 'monthly', 'processing_fee' => 0, 'insurance_fee' => 0, 'penalty_rate' => 0, 'minimum_savings' => 0, 'minimum_shares' => 0, 'required_guarantors' => 0, 'status' => 'active']);
     }
 }

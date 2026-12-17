@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Loan;
+use App\Models\LoanApplication;
 use App\Models\LoanProduct;
 use App\Models\Member;
 use App\Services\LoanService;
@@ -49,12 +50,13 @@ class LoanController extends Controller
         return view('admin.loans.index', compact('loans', 'summary', 'tab', 'members', 'products'));
     }
 
-    /** Staff file an application on a member's behalf; it then waits for approval like any other. */
-    public function store(Request $request)
+    /** @return array{member_id:string, loan_product_id:string, amount:int, period:int, purpose:string, interest_rate:float|string|null} */
+    private function validatedApplication(Request $request): array
     {
         $orgId = app('kikoba.org')->id;
         $product = LoanProduct::where('organization_id', $orgId)->where('status', 'active')->find($request->input('loan_product_id'));
-        $data = $request->validate([
+
+        return $request->validate([
             'member_id' => ['required', Rule::exists('members', 'id')->where('organization_id', $orgId)->where('status', 'active')->whereNull('deleted_at')],
             'loan_product_id' => ['required', Rule::in([$product?->id])],
             'amount' => ['required', 'integer', 'min:'.($product->minimum_amount ?? 1), 'max:'.($product->maximum_amount ?? 0)],
@@ -62,6 +64,12 @@ class LoanController extends Controller
             'purpose' => ['required', 'string', 'max:255'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
+    }
+
+    /** Staff file an application on a member's behalf; it then waits for approval like any other. */
+    public function store(Request $request)
+    {
+        $data = $this->validatedApplication($request);
         if (Loan::where('member_id', $data['member_id'])->whereIn('status', self::TABS['applications'])->exists()) {
             return back()->withInput()->with('toast', t('loans.alreadyPending'))->with('toast_tone', 'error');
         }
@@ -76,7 +84,51 @@ class LoanController extends Controller
         $loan->refresh()->load('member', 'product', 'schedule', 'repayments', 'guarantors.guarantorMember');
         $tab = $request->get('tab', 'overview');
 
-        return view('admin.loans.show', compact('loan', 'tab'));
+        $members = $products = collect();
+        if (in_array($loan->status, self::TABS['applications'], true) && $request->user()->can('loans.apply')) {
+            $orgId = $loan->organization_id;
+            $members = Member::where('organization_id', $orgId)->where('status', 'active')->orderBy('full_name')->get(['id', 'full_name', 'member_number']);
+            $products = LoanProduct::where('organization_id', $orgId)->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $loan->loan_product_id))->orderBy('name')->get();
+        }
+
+        return view('admin.loans.show', compact('loan', 'tab', 'members', 'products'));
+    }
+
+    /** Correct an application that has not been decided yet. */
+    public function update(Request $request, Loan $loan)
+    {
+        if (! in_array($loan->status, self::TABS['applications'], true)) {
+            return back()->with('toast', t('loans.notEditable'))->with('toast_tone', 'error');
+        }
+        $data = $this->validatedApplication($request);
+        if (Loan::where('member_id', $data['member_id'])->where('id', '!=', $loan->id)->whereIn('status', self::TABS['applications'])->exists()) {
+            return back()->withInput()->with('toast', t('loans.alreadyPending'))->with('toast_tone', 'error');
+        }
+        $this->loans->reviseApplication($request, $loan, $data);
+
+        return back()->with('toast', t('loans.applicationUpdated'));
+    }
+
+    /** Remove a loan that never paid out, e.g. one entered by mistake. */
+    public function destroy(Request $request, Loan $loan)
+    {
+        $neverPaidOut = $loan->disbursement_date === null && $loan->amount_paid === 0
+            && in_array($loan->status, [...self::TABS['applications'], 'approved', 'rejected', 'cancelled'], true)
+            && ! $loan->schedule()->exists() && ! $loan->repayments()->exists();
+        if (! $neverPaidOut) {
+            return back()->with('toast', t('loans.cannotDelete'))->with('toast_tone', 'error');
+        }
+        DB::transaction(function () use ($request, $loan) {
+            Audit::log($request, 'DELETE_LOAN', 'Loan', $loan->id, ['loan_number' => $loan->loan_number, 'status' => $loan->status, 'amount' => $loan->principal_amount], null);
+            $loan->guarantors()->delete();
+            $application = $loan->loan_application_id;
+            $loan->delete();
+            if ($application) {
+                LoanApplication::whereKey($application)->delete();
+            }
+        });
+
+        return redirect()->route('admin.loans.index')->with('toast', t('common.deleted'));
     }
 
     public function approve(Request $request, Loan $loan)

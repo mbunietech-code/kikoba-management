@@ -94,6 +94,8 @@ Route::middleware(['auth', EnsurePasswordChanged::class, EnsureStaff::class])->p
         Route::get('/', 'index')->name('index')->can('loans.view');
         Route::post('/', 'store')->name('store')->can('loans.apply');
         Route::get('/{loan}', 'show')->name('show')->can('loans.view');
+        Route::put('/{loan}', 'update')->name('update')->can('loans.apply');
+        Route::delete('/{loan}', 'destroy')->name('destroy')->can('loans.reject');
         Route::post('/{loan}/approve', 'approve')->name('approve')->can('loans.approve');
         Route::post('/{loan}/reject', 'reject')->name('reject')->can('loans.reject');
         Route::post('/{loan}/disburse', 'disburse')->name('disburse')->can('loans.disburse');

@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'notEditable' => 'Ombi linaweza kuhaririwa kabla halijaamuliwa tu.',
+        'applicationUpdated' => 'Ombi limesasishwa.',
+        'cannotDelete' => 'Mkopo unaweza kufutwa tu kama haujawahi kutolewa pesa.',
+        'confirmDelete' => 'Futa :loan ya :member? Utaondolewa kabisa na hauwezi kurudishwa.',
         'interestRate' => 'Kiwango cha riba',
         'perYear' => 'kwa mwaka',
         'rateThisLoan' => 'Riba ya mkopo huu (% kwa mwaka)',

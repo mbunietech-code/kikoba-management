@@ -114,6 +114,46 @@ class LoanService
         });
     }
 
+    /**
+     * Correct a loan that has not been decided yet: re-price it and keep the
+     * application it came from in step.
+     *
+     * @param  array{member_id:string, loan_product_id:string, amount:int, period:int, purpose:string, interest_rate?:float|string|null}  $data
+     */
+    public function reviseApplication(Request $request, Loan $loan, array $data): Loan
+    {
+        return DB::transaction(function () use ($request, $loan, $data) {
+            $product = LoanProduct::findOrFail($data['loan_product_id']);
+            $rate = ($data['interest_rate'] ?? '') === '' ? null : (float) $data['interest_rate'];
+            $q = $this->calc->quote($product, (int) $data['amount'], (int) $data['period'], null, $rate);
+            $before = ['member_id' => $loan->member_id, 'amount' => $loan->principal_amount, 'period' => $loan->period, 'rate' => $loan->interest_rate];
+
+            $loan->update([
+                'member_id' => $data['member_id'],
+                'loan_product_id' => $product->id,
+                'principal_amount' => $data['amount'],
+                'interest_amount' => $q['interest'],
+                'processing_fee' => $q['processing_fee'],
+                'insurance_amount' => $q['insurance'],
+                'total_amount' => $q['total'],
+                'outstanding_balance' => $q['total'],
+                'purpose' => $data['purpose'],
+                'period' => $data['period'],
+                'interest_method' => $product->interest_method,
+                'interest_rate' => $rate,
+            ]);
+            if ($loan->loan_application_id) {
+                LoanApplication::whereKey($loan->loan_application_id)->update([
+                    'member_id' => $data['member_id'], 'loan_product_id' => $product->id, 'requested_amount' => $data['amount'],
+                    'requested_period' => $data['period'], 'purpose' => $data['purpose'], 'interest_rate' => $rate,
+                ]);
+            }
+            Audit::log($request, 'EDIT_LOAN', 'Loan', $loan->id, $before, ['member_id' => $loan->member_id, 'amount' => $loan->principal_amount, 'period' => $loan->period, 'rate' => $rate]);
+
+            return $loan->fresh();
+        });
+    }
+
     private function createLoanFromApplication(LoanApplication $app, Request $request): Loan
     {
         $q = $this->calc->quote($app->product, $app->requested_amount, $app->requested_period, null, $app->interest_rate);
