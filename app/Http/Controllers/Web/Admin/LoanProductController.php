@@ -66,7 +66,7 @@ class LoanProductController extends Controller
             'minimum_amount' => ['required', 'integer', 'min:0'],
             'maximum_amount' => ['required', 'integer', 'min:0', 'gte:minimum_amount'],
             'interest_rate' => ['required', 'numeric', 'min:0', 'max:100'],
-            'interest_method' => ['required', 'in:flat,reducing'],
+            'interest_method' => ['required', 'in:flat,reducing,fixed'],
             'repayment_period' => ['required', 'integer', 'min:1', 'max:120'],
             'repayment_frequency' => ['required', 'in:weekly,biweekly,monthly,quarterly'],
             'processing_fee' => ['nullable', 'numeric', 'min:0', 'max:100'],

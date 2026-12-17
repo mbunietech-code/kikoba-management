@@ -21,9 +21,12 @@ class LoanCalculationService
         $rate = $rateOverride ?? (float) $product->interest_rate;
         $method = $product->interest_method;
 
-        $interest = $method === 'flat'
-            ? (int) round($principal * $rate * $period / (100 * 12))
-            : $this->reducingInterest($principal, $rate, $period);
+        // fixed: the rate is one percentage of the whole amount, whatever the period
+        $interest = match ($method) {
+            'fixed' => (int) round($principal * $rate / 100),
+            'flat' => (int) round($principal * $rate * $period / (100 * 12)),
+            default => $this->reducingInterest($principal, $rate, $period),
+        };
 
         $fee = (int) round($principal * $product->processing_fee / 100);
         $insurance = (int) round($principal * $product->insurance_fee / 100);

@@ -97,7 +97,7 @@ const Map<String, dynamic> swStrings = {
     },
     'scheduleStatus': {'pending': 'Inasubiri', 'partial': 'Sehemu', 'paid': 'Imelipwa', 'overdue': 'Imechelewa'},
     'freq': {'weekly': 'Kila wiki', 'biweekly': 'Kila wiki mbili', 'monthly': 'Kila mwezi', 'quarterly': 'Kila robo mwaka'},
-    'method': {'flat': 'Riba tuli', 'reducing': 'Salio linalopungua'},
+    'method': {'flat': 'Riba tuli', 'reducing': 'Salio linalopungua', 'fixed': 'Asilimia moja ya kiasi chote'},
   },
   'products': {
     'title': 'Aina za mikopo', 'subtitle': 'Sanidi aina za mikopo chama chako kinatoa.', 'addProduct': 'Ongeza aina',

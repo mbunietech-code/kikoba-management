@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Resources\GenericResource;
 use App\Models\LoanProduct;
 use App\Support\ApiResponse;
 use App\Support\Audit;
@@ -22,7 +23,7 @@ class LoanProductController extends ApiController
         $product = LoanProduct::create([...$data, 'organization_id' => $this->orgId($request)]);
         Audit::log($request, 'CREATE_PRODUCT', 'LoanProduct', $product->id);
 
-        return ApiResponse::created((new \App\Http\Resources\GenericResource($product))->resolve(), 'Product created');
+        return ApiResponse::created((new GenericResource($product))->resolve(), 'Product created');
     }
 
     public function update(Request $request, string $id)
@@ -41,12 +42,12 @@ class LoanProductController extends ApiController
             $product->update(['status' => 'inactive']);
             Audit::log($request, 'DEACTIVATE_PRODUCT', 'LoanProduct', $product->id);
 
-            return \App\Support\ApiResponse::message('Product has loans — deactivated instead of deleted');
+            return ApiResponse::message('Product has loans — deactivated instead of deleted');
         }
         $product->delete();
         Audit::log($request, 'DELETE_PRODUCT', 'LoanProduct', $id);
 
-        return \App\Support\ApiResponse::message('Product removed');
+        return ApiResponse::message('Product removed');
     }
 
     private function validated(Request $request, bool $partial = false): array
@@ -59,7 +60,7 @@ class LoanProductController extends ApiController
             'minimum_amount' => $rule(['required', 'integer', 'min:0']),
             'maximum_amount' => $rule(['required', 'integer', 'min:0']),
             'interest_rate' => $rule(['required', 'numeric', 'min:0']),
-            'interest_method' => $rule(['required', 'in:flat,reducing']),
+            'interest_method' => $rule(['required', 'in:flat,reducing,fixed']),
             'repayment_period' => $rule(['required', 'integer', 'min:1']),
             'repayment_frequency' => ['nullable', 'in:weekly,biweekly,monthly,quarterly'],
             'processing_fee' => ['nullable', 'numeric', 'min:0'],

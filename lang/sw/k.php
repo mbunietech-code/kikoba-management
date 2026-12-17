@@ -393,13 +393,14 @@ return [
         ],
     ],
     'loans' => [
+        'ofLoanAmount' => 'ya kiasi cha mkopo',
         'notEditable' => 'Ombi linaweza kuhaririwa kabla halijaamuliwa tu.',
         'applicationUpdated' => 'Ombi limesasishwa.',
         'cannotDelete' => 'Mkopo unaweza kufutwa tu kama haujawahi kutolewa pesa.',
         'confirmDelete' => 'Futa :loan ya :member? Utaondolewa kabisa na hauwezi kurudishwa.',
         'interestRate' => 'Kiwango cha riba',
         'perYear' => 'kwa mwaka',
-        'rateThisLoan' => 'Riba ya mkopo huu (% kwa mwaka)',
+        'rateThisLoan' => 'Riba ya mkopo huu (%)',
         'rateBlank' => 'Acha wazi kutumia riba ya aina ya mkopo',
         'periodMonths' => 'Muda wa marejesho (miezi)',
         'alreadyPending' => 'Mwanachama huyu tayari ana ombi linalosubiri uamuzi.',
@@ -485,6 +486,7 @@ return [
         ],
         'method' => [
             'flat' => 'Riba tuli',
+            'fixed' => 'Asilimia moja ya kiasi chote cha mkopo',
             'reducing' => 'Salio linalopungua',
         ],
     ],

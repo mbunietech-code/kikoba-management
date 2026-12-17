@@ -99,7 +99,7 @@ const Map<String, dynamic> enStrings = {
     },
     'scheduleStatus': {'pending': 'Pending', 'partial': 'Partial', 'paid': 'Paid', 'overdue': 'Overdue'},
     'freq': {'weekly': 'Weekly', 'biweekly': 'Bi-weekly', 'monthly': 'Monthly', 'quarterly': 'Quarterly'},
-    'method': {'flat': 'Flat rate', 'reducing': 'Reducing balance'},
+    'method': {'flat': 'Flat rate', 'reducing': 'Reducing balance', 'fixed': 'One % of the loan amount'},
   },
   'products': {
     'title': 'Loan products', 'subtitle': 'Configure the loan types your group offers.', 'addProduct': 'Add product',

@@ -86,7 +86,7 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         // flat: 120,000 x 24% x 6/12
         $this->assertSame(14_400, Loan::sole()->interest_amount);
         $this->assertSame(24.0, Loan::sole()->interest_rate);
-        $this->get(route('admin.loans.show', Loan::sole()))->assertOk()->assertSee('24% / per year');
+        $this->get(route('admin.loans.show', Loan::sole()))->assertOk()->assertSee('24% per year');
     }
 
     public function test_without_a_rate_the_products_rate_applies(): void
@@ -136,6 +136,18 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         Loan::sole()->update(['status' => 'active', 'disbursement_date' => now()->toDateString()]);
         $this->delete(route('admin.loans.destroy', Loan::sole()))->assertSessionHas('toast_tone', 'error');
         $this->assertSame(1, Loan::count());
+    }
+
+    public function test_a_fixed_percentage_product_charges_that_percentage_of_the_whole_amount(): void
+    {
+        $product = $this->product();
+        $product->update(['interest_method' => 'fixed', 'interest_rate' => 5, 'maximum_amount' => 10_000_000, 'repayment_period' => 60]);
+
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 6_300_000, 'period' => 42, 'purpose' => 'Duka'])->assertSessionHasNoErrors();
+
+        $this->assertSame(315_000, Loan::sole()->interest_amount);
+        $this->assertSame(6_615_000, Loan::sole()->total_amount);
+        $this->get(route('admin.loans.show', Loan::sole()))->assertOk()->assertSee('5% of the loan amount');
     }
 
     private function product(): LoanProduct

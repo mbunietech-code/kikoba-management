@@ -15,6 +15,7 @@
             get p() { return this.products[this.pid] || {} },
             get interest() {
                 const a = Number(this.amount) || 0, n = Number(this.period) || 1, r = this.p.rate || 0;
+                if (this.p.method === 'fixed') return Math.round(a * r / 100);
                 if (this.p.method === 'flat') return Math.round(a * r * n / 1200);
                 let balance = a, total = 0;
                 for (let k = 0; k < n; k++) { total += balance * r / 1200; balance -= a / n; }

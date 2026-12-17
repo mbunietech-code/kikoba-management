@@ -393,13 +393,14 @@ return [
         ],
     ],
     'loans' => [
+        'ofLoanAmount' => 'of the loan amount',
         'notEditable' => 'Only an application that has not been decided yet can be edited.',
         'applicationUpdated' => 'Application updated.',
         'cannotDelete' => 'Only a loan that was never paid out can be deleted.',
         'confirmDelete' => 'Delete :loan for :member? It is removed completely and cannot be brought back.',
         'interestRate' => 'Interest rate',
         'perYear' => 'per year',
-        'rateThisLoan' => 'Interest rate for this loan (% per year)',
+        'rateThisLoan' => 'Interest rate for this loan (%)',
         'rateBlank' => 'Leave blank to use the product\'s rate',
         'periodMonths' => 'Repayment period (months)',
         'alreadyPending' => 'This member already has an application awaiting a decision.',
@@ -485,6 +486,7 @@ return [
         ],
         'method' => [
             'flat' => 'Flat rate',
+            'fixed' => 'One % of the whole loan amount',
             'reducing' => 'Reducing balance',
         ],
     ],
