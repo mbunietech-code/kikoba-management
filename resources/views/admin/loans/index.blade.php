@@ -67,6 +67,9 @@
                 <x-field :label="t('loans.rateThisLoan')" :hint="t('loans.rateBlank')" name="interest_rate">
                     <x-input type="number" name="interest_rate" min="0" max="100" step="0.01" inputmode="decimal" value="{{ old('interest_rate') }}" />
                 </x-field>
+                <x-field :label="t('loans.applicationDate')" name="application_date">
+                    <x-input type="date" name="application_date" max="{{ now()->toDateString() }}" value="{{ old('application_date', now()->toDateString()) }}" />
+                </x-field>
                 <x-field :label="t('loans.purpose')" name="purpose"><x-input name="purpose" maxlength="255" required value="{{ old('purpose') }}" /></x-field>
                 <button class="k-btn k-btn-primary" x-bind:disabled="busy">{{ t('common.submit') }}</button>
             </form>

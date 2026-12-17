@@ -63,6 +63,7 @@ class LoanController extends Controller
             'period' => ['required', 'integer', 'min:1', 'max:'.($product->repayment_period ?? 1)],
             'purpose' => ['required', 'string', 'max:255'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'application_date' => ['nullable', 'date', 'before_or_equal:today'],
         ]);
     }
 
@@ -155,13 +156,30 @@ class LoanController extends Controller
 
     public function disburse(Request $request, Loan $loan)
     {
+        $data = $request->validate([
+            'disbursement_date' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.($loan->application_date?->toDateString() ?? '1970-01-01')],
+        ]);
         try {
-            $this->loans->disburse($request, $loan->id);
+            $this->loans->disburse($request, $loan->id, $data['disbursement_date'] ?? null);
         } catch (\Throwable $e) {
             return back()->with('toast', $e->getMessage())->with('toast_tone', 'error');
         }
 
         return back()->with('toast', t('loans.disburse').' ✓');
+    }
+
+    public function redate(Request $request, Loan $loan)
+    {
+        $data = $request->validate([
+            'disbursement_date' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.($loan->application_date?->toDateString() ?? '1970-01-01')],
+        ]);
+        try {
+            $this->loans->changeDisbursementDate($request, $loan->id, $data['disbursement_date']);
+        } catch (\RuntimeException $e) {
+            return back()->with('toast', $e->getMessage())->with('toast_tone', 'error');
+        }
+
+        return back()->with('toast', t('loans.dateChanged'));
     }
 
     public function repay(Request $request, Loan $loan)

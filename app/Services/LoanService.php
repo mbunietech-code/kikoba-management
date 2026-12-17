@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\JournalEntry;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanProduct;
@@ -55,7 +56,7 @@ class LoanService
             'interest_rate' => $data['interest_rate'] ?? null,
             'repayment_frequency' => $data['repayment_frequency'] ?? 'monthly',
             'status' => 'submitted',
-            'submitted_at' => now(),
+            'submitted_at' => ($data['application_date'] ?? null) ? Carbon::parse($data['application_date'])->setTimeFrom(now()) : now(),
         ]);
 
         return $application;
@@ -141,12 +142,13 @@ class LoanService
                 'period' => $data['period'],
                 'interest_method' => $product->interest_method,
                 'interest_rate' => $rate,
+                'application_date' => ($data['application_date'] ?? null) ?: $loan->application_date,
             ]);
             if ($loan->loan_application_id) {
                 LoanApplication::whereKey($loan->loan_application_id)->update([
                     'member_id' => $data['member_id'], 'loan_product_id' => $product->id, 'requested_amount' => $data['amount'],
                     'requested_period' => $data['period'], 'purpose' => $data['purpose'], 'interest_rate' => $rate,
-                ]);
+                ] + (($data['application_date'] ?? null) ? ['submitted_at' => Carbon::parse($data['application_date'])->setTimeFrom(now())] : []));
             }
             Audit::log($request, 'EDIT_LOAN', 'Loan', $loan->id, $before, ['member_id' => $loan->member_id, 'amount' => $loan->principal_amount, 'period' => $loan->period, 'rate' => $rate]);
 
@@ -185,9 +187,10 @@ class LoanService
         ]);
     }
 
-    public function disburse(Request $request, string $id): Loan
+    /** @param  string|null  $date  The day the money was handed over (Y-m-d); today when empty. */
+    public function disburse(Request $request, string $id, ?string $date = null): Loan
     {
-        return DB::transaction(function () use ($request, $id) {
+        return DB::transaction(function () use ($request, $id, $date) {
             /** @var Loan $loan */
             $loan = Loan::with('product')->lockForUpdate()->findOrFail($id);
 
@@ -195,7 +198,7 @@ class LoanService
                 throw new RuntimeException('Only approved loans can be disbursed.');
             }
 
-            $start = Carbon::now();
+            $start = $date ? Carbon::parse($date)->startOfDay() : Carbon::now();
             $q = $this->calc->quote($loan->product, $loan->principal_amount, $loan->period, $start, $loan->interest_rate);
 
             foreach ($q['schedule'] as $row) {
@@ -222,6 +225,9 @@ class LoanService
                 'description' => "Disbursement of {$loan->loan_number}",
                 'created_by' => $request->user()?->name,
             ]);
+            if ($date) {
+                $txn->forceFill(['created_at' => $start->copy()->setTimeFrom(now())])->save();
+            }
 
             $loan->update([
                 'status' => 'active',
@@ -234,12 +240,49 @@ class LoanService
 
             app(AccountingService::class)->post(
                 $loan->organization_id, $reference, "Loan disbursement {$loan->loan_number}",
-                [['1300', $loan->principal_amount, 0], ['1010', 0, $loan->principal_amount]], $txn->id,
+                [['1300', $loan->principal_amount, 0], ['1010', 0, $loan->principal_amount]], $txn->id, $start->toDateString(),
             );
 
             Audit::log($request, 'DISBURSE_LOAN', 'Loan', $loan->id, ['status' => 'approved'], ['status' => 'active']);
 
             return $loan->fresh(['schedule']);
+        });
+    }
+
+    /**
+     * Correct the day a running loan was paid out, e.g. it was entered late.
+     * Only while nothing has been repaid, because repayments were matched to the old schedule.
+     */
+    public function changeDisbursementDate(Request $request, string $id, string $date): Loan
+    {
+        return DB::transaction(function () use ($request, $id, $date) {
+            /** @var Loan $loan */
+            $loan = Loan::lockForUpdate()->findOrFail($id);
+            if (! in_array($loan->status, ['active', 'disbursed', 'overdue'], true) || $loan->repayments()->exists()) {
+                throw new RuntimeException('The payout date can only be changed on a running loan with no repayments yet.');
+            }
+            $start = Carbon::parse($date)->startOfDay();
+            $before = $loan->disbursement_date?->toDateString();
+
+            foreach ($loan->schedule()->orderBy('installment_number')->get() as $row) {
+                $row->update(['due_date' => $start->copy()->addMonths($row->installment_number)->toDateString(), 'status' => 'pending']);
+            }
+            $loan->update([
+                'disbursement_date' => $start->toDateString(),
+                'maturity_date' => $start->copy()->addMonths($loan->period)->toDateString(),
+                'status' => 'active',
+            ]);
+
+            $txn = Transaction::where('member_id', $loan->member_id)->where('type', 'LOAN_DISBURSEMENT')
+                ->where('description', "Disbursement of {$loan->loan_number}")->first();
+            if ($txn) {
+                $txn->forceFill(['created_at' => $start->copy()->setTimeFrom(now())])->save();
+                JournalEntry::where('transaction_id', $txn->id)->update(['entry_date' => $start->toDateString()]);
+            }
+            $this->markOverdue($loan->organization_id, $loan->id);
+            Audit::log($request, 'CHANGE_DISBURSEMENT_DATE', 'Loan', $loan->id, ['date' => $before], ['date' => $start->toDateString()]);
+
+            return $loan->fresh();
         });
     }
 

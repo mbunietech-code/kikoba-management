@@ -99,6 +99,7 @@ Route::middleware(['auth', EnsurePasswordChanged::class, EnsureStaff::class])->p
         Route::post('/{loan}/approve', 'approve')->name('approve')->can('loans.approve');
         Route::post('/{loan}/reject', 'reject')->name('reject')->can('loans.reject');
         Route::post('/{loan}/disburse', 'disburse')->name('disburse')->can('loans.disburse');
+        Route::put('/{loan}/disbursement-date', 'redate')->name('redate')->can('loans.disburse');
         Route::post('/{loan}/repay', 'repay')->name('repay')->can('loans.repay');
         Route::post('/{loan}/cancel', 'cancel')->name('cancel')->can('loans.reject');
     });

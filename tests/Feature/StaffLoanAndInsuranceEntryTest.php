@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\InsuranceAccount;
+use App\Models\JournalEntry;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanProduct;
@@ -29,7 +30,7 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->organization = Organization::create(['name' => 'Umoja Test', 'code' => 'TEST']);
         $this->member = Member::factory()->create(['organization_id' => $this->organization->id, 'full_name' => 'Amina Juma', 'status' => 'active']);
         $staff = User::factory()->create(['organization_id' => $this->organization->id]);
-        foreach (['insurance.view', 'insurance.manage', 'loans.view', 'loans.apply', 'loans.reject'] as $permission) {
+        foreach (['insurance.view', 'insurance.manage', 'loans.view', 'loans.apply', 'loans.reject', 'loans.approve', 'loans.disburse', 'loans.repay'] as $permission) {
             $staff->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         }
         $this->actingAs($staff);
@@ -157,6 +158,37 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
 
         $this->get(route('admin.products.create'))->assertOk()
             ->assertSee('Charged once on the whole amount')->assertSee('Interest (% of the loan amount)', false);
+    }
+
+    public function test_a_loan_can_be_paid_out_on_an_earlier_date_and_the_date_corrected_later(): void
+    {
+        $product = $this->product();
+        $applied = now()->subDays(40)->toDateString();
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka', 'application_date' => $applied])->assertSessionHasNoErrors();
+        $loan = Loan::sole();
+        $this->assertSame($applied, $loan->application_date->toDateString());
+        $this->post(route('admin.loans.approve', $loan));
+
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => now()->addDay()->toDateString()])->assertSessionHasErrors('disbursement_date');
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => now()->subDays(60)->toDateString()])->assertSessionHasErrors('disbursement_date');
+
+        $paidOut = now()->subDays(35)->toDateString();
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => $paidOut])->assertSessionHasNoErrors();
+
+        $loan->refresh();
+        $this->assertSame($paidOut, $loan->disbursement_date->toDateString());
+        $this->assertSame(now()->subDays(35)->addMonths(6)->toDateString(), $loan->maturity_date->toDateString());
+        $this->assertSame(now()->subDays(35)->addMonth()->toDateString(), $loan->schedule()->orderBy('installment_number')->first()->due_date->toDateString());
+        $this->assertSame($paidOut, JournalEntry::whereHas('lines')->latest('entry_date')->first()->entry_date->toDateString());
+
+        $corrected = now()->subDays(10)->toDateString();
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $corrected])->assertSessionHasNoErrors();
+        $this->assertSame($corrected, $loan->fresh()->disbursement_date->toDateString());
+        $this->assertSame('active', $loan->fresh()->status);
+
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 10_000, 'method' => 'cash']);
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $paidOut])->assertSessionHas('toast_tone', 'error');
+        $this->assertSame($corrected, $loan->fresh()->disbursement_date->toDateString());
     }
 
     private function product(): LoanProduct

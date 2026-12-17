@@ -15,7 +15,7 @@ class AccountingService
      *
      * @param  array<int, array{0:string,1:int,2:int}>  $lines  [accountCode, debit, credit]
      */
-    public function post(string $orgId, string $reference, string $description, array $lines, ?string $transactionId = null): JournalEntry
+    public function post(string $orgId, string $reference, string $description, array $lines, ?string $transactionId = null, ?string $entryDate = null): JournalEntry
     {
         $debit = array_sum(array_column($lines, 1));
         $credit = array_sum(array_column($lines, 2));
@@ -24,13 +24,13 @@ class AccountingService
             throw new RuntimeException("Unbalanced journal: debit {$debit} != credit {$credit}");
         }
 
-        return DB::transaction(function () use ($orgId, $description, $lines, $transactionId) {
+        return DB::transaction(function () use ($orgId, $description, $lines, $transactionId, $entryDate) {
             $entry = JournalEntry::create([
                 'organization_id' => $orgId,
                 'transaction_id' => $transactionId,
                 'reference' => next_reference('JE', JournalEntry::class, 'reference', 5),
                 'description' => $description,
-                'entry_date' => now()->toDateString(),
+                'entry_date' => $entryDate ?? now()->toDateString(),
                 'posted_by' => 'System',
             ]);
 

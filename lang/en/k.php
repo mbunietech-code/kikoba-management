@@ -393,6 +393,10 @@ return [
         ],
     ],
     'loans' => [
+        'changeDate' => 'Change payout date',
+        'changeDateHint' => 'Moves the payout date, repayment schedule, maturity date and the books entry to the date you choose. Only possible while nothing has been repaid.',
+        'dateChanged' => 'Payout date changed; the schedule was recalculated from it.',
+        'backdateHint' => 'Pick an earlier day if the money was already given',
         'ofLoanAmount' => 'of the loan amount',
         'notEditable' => 'Only an application that has not been decided yet can be edited.',
         'applicationUpdated' => 'Application updated.',
