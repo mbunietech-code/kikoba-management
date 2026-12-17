@@ -393,6 +393,7 @@ return [
         ],
     ],
     'loans' => [
+        'repaymentReversed' => 'Rejesho limebatilishwa. Salio na ratiba vimehesabiwa upya.',
         'zeroHint' => 'Weka 0 kama mwezi huu hakulipa',
         'dueNow' => 'Kiasi cha kulipa sasa',
         'includesArrears' => 'Inajumuisha :amount ambazo hazikulipwa za miezi :count iliyopita',

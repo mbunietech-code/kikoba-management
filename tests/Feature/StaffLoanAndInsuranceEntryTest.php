@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\InsuranceAccount;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanProduct;
@@ -245,6 +246,34 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->assertSame(0, $loan->fresh()->amount_paid);
         $this->post(route('admin.loans.repay', $loan), ['amount' => -5])->assertSessionHasErrors('amount');
         $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => now()->subDays(5)->toDateString()])->assertSessionHasNoErrors();
+    }
+
+    public function test_a_mistaken_repayment_can_be_reversed_and_the_loan_recalculated(): void
+    {
+        $product = $this->product();
+        $this->post(route('admin.loans.store'), ['member_id' => $this->member->id, 'loan_product_id' => $product->id, 'amount' => 120_000, 'period' => 6, 'purpose' => 'Duka', 'application_date' => now()->subDays(80)->toDateString()]);
+        $loan = Loan::sole();
+        $this->post(route('admin.loans.approve', $loan));
+        $this->post(route('admin.loans.disburse', $loan), ['disbursement_date' => now()->subDays(75)->toDateString()]);
+
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 21_000, 'method' => 'cash']);
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 100_000, 'method' => 'cash']);
+        $mistake = $loan->repayments()->where('total_paid', 100_000)->sole();
+        $this->assertSame(121_000, $loan->fresh()->amount_paid);
+
+        $this->post(route('admin.loans.repayments.reverse', [$loan, $mistake]), ['reason' => 'Typo'])->assertSessionHasNoErrors();
+
+        $loan = $loan->fresh(['schedule']);
+        $this->assertSame(21_000, $loan->amount_paid);
+        $this->assertSame($loan->total_amount - 21_000, $loan->outstanding_balance);
+        $this->assertSame(1, $loan->repayments()->count());
+        $this->assertSame(1, $loan->schedule->where('status', 'paid')->count());
+        $this->assertSame('reversed', Transaction::find($mistake->transaction_id)->status);
+        $this->assertSame(0, (int) JournalLine::sum('debit') - (int) JournalLine::sum('credit'));
+
+        // a second attempt on the same line is not possible
+        $this->post(route('admin.loans.repayments.reverse', [$loan, $mistake]), ['reason' => 'again'])->assertNotFound();
+        $this->get(route('admin.loans.show', ['loan' => $loan, 'tab' => 'repayments']))->assertOk();
     }
 
     private function product(): LoanProduct

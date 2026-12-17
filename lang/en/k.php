@@ -393,6 +393,7 @@ return [
         ],
     ],
     'loans' => [
+        'repaymentReversed' => 'Repayment reversed. The balance and schedule were recalculated.',
         'zeroHint' => 'Enter 0 if nothing was paid this month',
         'dueNow' => 'Due now',
         'includesArrears' => 'Includes :amount unpaid from :count earlier month(s)',

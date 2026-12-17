@@ -197,6 +197,19 @@ class LoanController extends Controller
         return back()->with('toast', t('loans.recordRepayment').' ✓');
     }
 
+    public function reverseRepayment(Request $request, Loan $loan, string $repayment)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+        $line = $loan->repayments()->findOrFail($repayment);
+        try {
+            $this->loans->reverseRepayment($request, $line->id, $data['reason']);
+        } catch (\RuntimeException $e) {
+            return back()->with('toast', $e->getMessage())->with('toast_tone', 'error');
+        }
+
+        return back()->with('toast', t('loans.repaymentReversed'));
+    }
+
     public function cancel(Request $request, Loan $loan)
     {
         if (in_array($loan->status, ['active', 'overdue', 'completed', 'defaulted'])) {

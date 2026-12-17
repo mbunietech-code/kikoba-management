@@ -364,26 +364,7 @@ class LoanService
                 return $missed;
             }
 
-            // allocate: penalty -> interest -> fees -> principal, across due schedule rows
-            $remaining = $amount;
-            $alloc = ['penalty' => 0, 'interest' => 0, 'fee' => 0, 'principal' => 0];
-
-            $rows = $loan->schedule()->whereIn('status', ['pending', 'partial', 'overdue'])->orderBy('installment_number')->get();
-            foreach ($rows as $row) {
-                if ($remaining <= 0) {
-                    break;
-                }
-                $due = $row->total_due - $row->amount_paid;
-                $pay = min($remaining, $due);
-                $remaining -= $pay;
-                $row->increment('amount_paid', $pay);
-                $row->update(['status' => $row->amount_paid >= $row->total_due ? 'paid' : 'partial', 'paid_at' => $row->amount_paid >= $row->total_due ? now()->toDateString() : null]);
-
-                $ratioBase = max(1, $row->total_due);
-                $alloc['interest'] += (int) round($pay * $row->interest_due / $ratioBase);
-                $alloc['fee'] += (int) round($pay * $row->fee_due / $ratioBase);
-                $alloc['principal'] += (int) round($pay * $row->principal_due / $ratioBase);
-            }
+            $alloc = $this->allocateToSchedule($loan, $amount);
 
             $reference = next_reference('TXN', Transaction::class, 'transaction_reference');
             $txn = Transaction::create([
@@ -436,6 +417,107 @@ class LoanService
             Audit::log($request, 'REPAY', 'Loan', $loan->id, null, ['amount' => $amount, 'outstanding' => $outstanding]);
 
             return $repayment;
+        });
+    }
+
+    /**
+     * Spread an amount over the unpaid instalments, oldest first.
+     *
+     * @return array{penalty: int, interest: int, fee: int, principal: int}
+     */
+    private function allocateToSchedule(Loan $loan, int $amount): array
+    {
+        $remaining = $amount;
+        $alloc = ['penalty' => 0, 'interest' => 0, 'fee' => 0, 'principal' => 0];
+
+        $rows = $loan->schedule()->whereIn('status', ['pending', 'partial', 'overdue'])->orderBy('installment_number')->get();
+        foreach ($rows as $row) {
+            if ($remaining <= 0) {
+                break;
+            }
+            $due = $row->total_due - $row->amount_paid;
+            $pay = min($remaining, $due);
+            $remaining -= $pay;
+            $row->increment('amount_paid', $pay);
+            $row->update(['status' => $row->amount_paid >= $row->total_due ? 'paid' : 'partial', 'paid_at' => $row->amount_paid >= $row->total_due ? now()->toDateString() : null]);
+
+            $ratioBase = max(1, $row->total_due);
+            $alloc['interest'] += (int) round($pay * $row->interest_due / $ratioBase);
+            $alloc['fee'] += (int) round($pay * $row->fee_due / $ratioBase);
+            $alloc['principal'] += (int) round($pay * $row->principal_due / $ratioBase);
+        }
+
+        return $alloc;
+    }
+
+    /**
+     * Take back a repayment entered by mistake: the money lines in the books are
+     * mirrored, and the loan's schedule and balances are rebuilt from the repayments
+     * that remain. A "no payment" line is simply removed.
+     */
+    public function reverseRepayment(Request $request, string $repaymentId, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($request, $repaymentId, $reason) {
+            $repayment = LoanRepayment::findOrFail($repaymentId);
+            $loan = Loan::lockForUpdate()->findOrFail($repayment->loan_id);
+
+            if ($repayment->total_paid === 0) {
+                $repayment->delete();
+                Audit::log($request, 'REMOVE_NO_REPAYMENT', 'Loan', $loan->id, null, ['reason' => $reason]);
+
+                return;
+            }
+
+            $txn = Transaction::lockForUpdate()->find($repayment->transaction_id);
+            if (! $txn || $txn->status === 'reversed') {
+                throw new RuntimeException('This repayment has already been reversed.');
+            }
+
+            $reference = next_reference('TXN', Transaction::class, 'transaction_reference');
+            $reversal = Transaction::create([
+                'organization_id' => $txn->organization_id,
+                'member_id' => $txn->member_id,
+                'transaction_reference' => $reference,
+                'type' => 'REVERSAL',
+                'amount' => -$txn->amount,
+                'status' => 'successful',
+                'description' => 'Reversal of '.$txn->transaction_reference.($reason ? " — {$reason}" : ''),
+                'reversal_of' => $txn->id,
+                'created_by' => $request->user()?->name,
+            ]);
+            $txn->update(['status' => 'reversed']);
+
+            $accounting = app(AccountingService::class);
+            JournalEntry::where('transaction_id', $txn->id)->with('lines.account')->get()
+                ->each(fn (JournalEntry $entry) => $accounting->post(
+                    $txn->organization_id,
+                    $reference,
+                    'Reversal of '.$entry->reference,
+                    $entry->lines->map(fn ($line) => [$line->account->account_code, (int) $line->credit, (int) $line->debit])->all(),
+                    $reversal->id,
+                ));
+
+            $repayment->delete();
+
+            // rebuild the schedule from the repayments that remain, in the order they were entered
+            $loan->schedule()->update(['amount_paid' => 0, 'status' => 'pending', 'paid_at' => null]);
+            $paid = 0;
+            foreach ($loan->repayments()->where('total_paid', '>', 0)->orderBy('created_at')->orderBy('id')->get() as $kept) {
+                $alloc = $this->allocateToSchedule($loan, $kept->total_paid);
+                $kept->update(['principal_paid' => $alloc['principal'], 'interest_paid' => $alloc['interest'], 'fee_paid' => $alloc['fee'], 'penalty_paid' => $alloc['penalty']]);
+                $paid += $kept->total_paid;
+            }
+            $outstanding = max(0, $loan->total_amount - $paid);
+            $loan->update([
+                'amount_paid' => $paid,
+                'outstanding_balance' => $outstanding,
+                'status' => $outstanding === 0 ? 'completed' : ($loan->status === 'completed' ? 'active' : $loan->status),
+            ]);
+            if ($outstanding > 0) {
+                $this->markOverdue($loan->organization_id, $loan->id);
+            }
+
+            Audit::log($request, 'REVERSE_REPAYMENT', 'Loan', $loan->id, ['amount' => $repayment->total_paid], ['reason' => $reason, 'outstanding' => $outstanding]);
         });
     }
 }

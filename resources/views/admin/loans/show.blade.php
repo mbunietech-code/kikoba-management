@@ -149,9 +149,10 @@
                         </table>
                     </div>
                 @elseif ($tab === 'repayments')
-                    <x-mini-table :head="[t('common.date'), t('common.reference'), t('loans.principal'), t('loans.interest'), t('common.total'), t('payments.method')]"
-                        :align="['','','right','right','right','']"
-                        :rows="$loan->repayments->map(fn($r) => [fdate($r->payment_date), $r->reference, money($r->principal_paid), money($r->interest_paid), money($r->total_paid), t('payments.methods.'.$r->method)])" />
+                    <x-mini-table :head="[t('common.date'), t('common.reference'), t('loans.principal'), t('loans.interest'), t('common.total'), t('payments.method'), '']"
+                        :align="['','','right','right','right','','right']" html
+                        :rows="$loan->repayments->map(fn($r) => [e(fdate($r->payment_date)), e($r->reference), e(money($r->principal_paid)), e(money($r->interest_paid)), e(money($r->total_paid)), e(t('payments.methods.'.$r->method)),
+                            auth()->user()->can('loans.repay') ? \Illuminate\Support\Facades\Blade::render('<x-reverse-action :action=\"$action\" :summary=\"$summary\" />', ['action' => route('admin.loans.repayments.reverse', [$loan, $r]), 'summary' => $r->reference.' · '.money($r->total_paid)]) : ''])" />
                 @elseif ($tab === 'guarantors')
                     <table class="w-full text-sm">
                         <thead><tr class="border-b border-neutral-200 text-left text-[11px] uppercase tracking-wide text-neutral-500">
