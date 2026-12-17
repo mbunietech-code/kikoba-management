@@ -186,9 +186,15 @@ class StaffLoanAndInsuranceEntryTest extends TestCase
         $this->assertSame($corrected, $loan->fresh()->disbursement_date->toDateString());
         $this->assertSame('active', $loan->fresh()->status);
 
-        $this->post(route('admin.loans.repay', $loan), ['amount' => 10_000, 'method' => 'cash']);
-        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $paidOut])->assertSessionHas('toast_tone', 'error');
+        $this->post(route('admin.loans.repay', $loan), ['amount' => 10_000, 'method' => 'cash', 'date' => now()->subDays(5)->toDateString()])->assertSessionHasNoErrors();
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => now()->subDays(2)->toDateString()])->assertSessionHas('toast_tone', 'error');
         $this->assertSame($corrected, $loan->fresh()->disbursement_date->toDateString());
+
+        // an earlier date is fine even though a repayment exists, and the repayment is untouched
+        $this->put(route('admin.loans.redate', $loan), ['disbursement_date' => $paidOut])->assertSessionHasNoErrors();
+        $this->assertSame($paidOut, $loan->fresh()->disbursement_date->toDateString());
+        $this->assertSame(10_000, $loan->fresh()->amount_paid);
+        $this->assertSame(1, $loan->repayments()->count());
     }
 
     private function product(): LoanProduct

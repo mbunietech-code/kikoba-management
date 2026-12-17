@@ -28,9 +28,7 @@
                 @can('loans.reject')<x-btn variant="outlined" x-data x-on:click="$dispatch('open-modal','reject')">{{ t('common.reject') }}</x-btn>@endcan
                 @can('loans.disburse')<x-btn icon="banknotes" x-data x-on:click="$dispatch('open-modal','disburse')">{{ t('loans.disburse') }}</x-btn>@endcan
             @elseif ($isRunning)
-                @if ($loan->repayments->isEmpty())
-                    @can('loans.disburse')<x-btn variant="outlined" icon="calendar-days" x-data x-on:click="$dispatch('open-modal','redate')">{{ t('loans.changeDate') }}</x-btn>@endcan
-                @endif
+                @can('loans.disburse')<x-btn variant="outlined" icon="calendar-days" x-data x-on:click="$dispatch('open-modal','redate')">{{ t('loans.changeDate') }}</x-btn>@endcan
                 @can('loans.repay')<x-btn icon="plus" x-data x-on:click="$dispatch('open-modal','repay')">{{ t('loans.recordRepayment') }}</x-btn>@endcan
             @endif
         </x-slot:actions>
@@ -249,14 +247,14 @@
         @endcan
     @endif
 
-    @if ($isRunning && $loan->repayments->isEmpty())
+    @if ($isRunning)
         @can('loans.disburse')
             <x-modal name="redate" :title="t('loans.changeDate')" size="sm">
                 <form method="POST" action="{{ route('admin.loans.redate', $loan) }}" x-data="{ busy: false }" x-on:submit="busy = true">
                     @csrf @method('PUT')
                     <p class="text-[13.5px] leading-relaxed text-neutral-700">{{ t('loans.changeDateHint') }}</p>
                     <x-field class="mt-4" :label="t('loans.disbursementDate')" name="disbursement_date">
-                        <x-input type="date" name="disbursement_date" min="{{ $loan->application_date?->toDateString() }}" max="{{ now()->toDateString() }}" value="{{ old('disbursement_date', $loan->disbursement_date?->toDateString()) }}" required />
+                        <x-input type="date" name="disbursement_date" min="{{ $loan->application_date?->toDateString() }}" max="{{ ($loan->repayments->min('payment_date') ?? now())->toDateString() }}" value="{{ old('disbursement_date', $loan->disbursement_date?->toDateString()) }}" required />
                     </x-field>
                     <div class="mt-5 flex justify-end gap-2">
                         <button type="button" class="k-btn k-btn-outlined" x-on:click="$dispatch('close-modal','redate')">{{ t('common.cancel') }}</button>

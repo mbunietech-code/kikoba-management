@@ -251,21 +251,29 @@ class LoanService
 
     /**
      * Correct the day a running loan was paid out, e.g. it was entered late.
-     * Only while nothing has been repaid, because repayments were matched to the old schedule.
+     * Repayments already recorded stay as they are; only the instalment due dates move,
+     * so the new date cannot be later than the first repayment.
      */
     public function changeDisbursementDate(Request $request, string $id, string $date): Loan
     {
         return DB::transaction(function () use ($request, $id, $date) {
             /** @var Loan $loan */
             $loan = Loan::lockForUpdate()->findOrFail($id);
-            if (! in_array($loan->status, ['active', 'disbursed', 'overdue'], true) || $loan->repayments()->exists()) {
-                throw new RuntimeException('The payout date can only be changed on a running loan with no repayments yet.');
+            if (! in_array($loan->status, ['active', 'disbursed', 'overdue'], true)) {
+                throw new RuntimeException('The payout date can only be changed on a running loan.');
             }
             $start = Carbon::parse($date)->startOfDay();
+            $firstRepayment = $loan->repayments()->min('payment_date');
+            if ($firstRepayment && $start->toDateString() > Carbon::parse($firstRepayment)->toDateString()) {
+                throw new RuntimeException('The payout date cannot be after the first repayment ('.Carbon::parse($firstRepayment)->toDateString().').');
+            }
             $before = $loan->disbursement_date?->toDateString();
 
             foreach ($loan->schedule()->orderBy('installment_number')->get() as $row) {
-                $row->update(['due_date' => $start->copy()->addMonths($row->installment_number)->toDateString(), 'status' => 'pending']);
+                $row->update([
+                    'due_date' => $start->copy()->addMonths($row->installment_number)->toDateString(),
+                    'status' => $row->status === 'overdue' ? ($row->amount_paid > 0 ? 'partial' : 'pending') : $row->status,
+                ]);
             }
             $loan->update([
                 'disbursement_date' => $start->toDateString(),

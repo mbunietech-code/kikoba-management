@@ -394,7 +394,7 @@ return [
     ],
     'loans' => [
         'changeDate' => 'Badilisha tarehe ya kutoa mkopo',
-        'changeDateHint' => 'Inabadilisha tarehe ya kutoa mkopo, ratiba ya marejesho, tarehe ya kuisha na rekodi ya vitabu kuwa tarehe utakayochagua. Inawezekana tu kabla ya marejesho yoyote.',
+        'changeDateHint' => 'Inabadilisha tarehe ya kutoa mkopo, ratiba ya marejesho, tarehe ya kuisha na rekodi ya vitabu kuwa tarehe utakayochagua. Marejesho yaliyokwisha kurekodiwa yanabaki, lakini tarehe mpya haiwezi kuwa baada ya rejesho la kwanza.',
         'dateChanged' => 'Tarehe ya kutoa mkopo imebadilishwa; ratiba imehesabiwa upya kutoka kwake.',
         'backdateHint' => 'Chagua tarehe ya nyuma kama pesa ilishatolewa',
         'ofLoanAmount' => 'ya kiasi cha mkopo',
