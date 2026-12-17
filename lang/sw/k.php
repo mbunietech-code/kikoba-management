@@ -602,6 +602,9 @@ return [
         ],
     ],
     'payments' => [
+        'recordRepayment' => 'Rekodi marejesho',
+        'repaymentHint' => 'Chagua mkopo wa mkopaji. Kiasi kinagawanywa kiotomatiki kuwa mtaji na riba, na kuandikwa kwenye vitabu.',
+        'chooseLoan' => 'Mwanachama / mkopo',
         'title' => 'Malipo',
         'subtitle' => 'Kumbukumbu za malipo yanayoingia na kutoka.',
         'provider' => 'Mtoa huduma',

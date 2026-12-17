@@ -1,6 +1,10 @@
 @php $title = t('payments.title'); @endphp
 <x-layouts.app :title="$title">
-    <x-page-header :title="t('payments.title')" :subtitle="t('payments.subtitle')" />
+    <x-page-header :title="t('payments.title')" :subtitle="t('payments.subtitle')">
+        <x-slot:actions>
+            @can('loans.repay')<x-btn icon="plus" x-data x-on:click="$dispatch('open-modal','repay')">{{ t('payments.recordRepayment') }}</x-btn>@endcan
+        </x-slot:actions>
+    </x-page-header>
     <div class="grid gap-4 sm:grid-cols-2">
         <x-stat tone="tertiary" :label="t('payments.status.successful')" :value="money($summary['successful'], true)" />
         <x-stat tone="neutral" :label="t('payments.status.pending')" :value="$summary['pending']" />
@@ -40,4 +44,22 @@
             @if ($payments->hasPages())<div class="border-t border-neutral-100 px-4 py-3">{{ $payments->links() }}</div>@endif
         </x-card>
     </div>
+
+    @can('loans.repay')
+        <x-modal name="repay" :title="t('payments.recordRepayment')">
+            <form method="POST" class="grid gap-4" x-data="{ loan: '', busy: false }" x-bind:action="'{{ url('admin/loans') }}/' + loan + '/repay'" x-on:submit="busy = true">
+                @csrf
+                <p class="text-[13px] text-neutral-600">{{ t('payments.repaymentHint') }}</p>
+                <x-field :label="t('payments.chooseLoan')">
+                    <x-member-select name="loan_id" x-model="loan" :options="$runningLoans->map(fn ($l) => ['id' => $l->id, 'label' => $l->member->full_name.' — '.$l->loan_number.' — '.t('loans.outstanding').' '.money($l->outstanding_balance)])" />
+                </x-field>
+                <x-field :label="t('common.amount')"><x-input type="number" name="amount" min="1" step="1" required inputmode="numeric" /></x-field>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-field :label="t('payments.method')"><x-select name="method">@foreach (['cash','mobile_money','bank'] as $m)<option value="{{ $m }}">{{ t("payments.methods.$m") }}</option>@endforeach</x-select></x-field>
+                    <x-field :label="t('common.date')"><x-input type="date" name="date" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required /></x-field>
+                </div>
+                <button class="k-btn k-btn-primary" x-bind:disabled="busy || !loan">{{ t('loans.recordRepayment') }}</button>
+            </form>
+        </x-modal>
+    @endcan
 </x-layouts.app>

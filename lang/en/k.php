@@ -602,6 +602,9 @@ return [
         ],
     ],
     'payments' => [
+        'recordRepayment' => 'Record repayment',
+        'repaymentHint' => 'Choose the borrower\'s loan. The amount is split into principal and interest automatically and posted to the books.',
+        'chooseLoan' => 'Member / loan',
         'title' => 'Payments',
         'subtitle' => 'Inbound and outbound payment records.',
         'provider' => 'Provider',

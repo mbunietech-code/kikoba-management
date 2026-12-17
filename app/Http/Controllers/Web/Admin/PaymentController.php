@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Loan;
 use App\Models\Payment;
 use App\Services\ReversalService;
 use App\Support\Audit;
@@ -28,7 +29,10 @@ class PaymentController extends Controller
             'pending' => Payment::where('organization_id', $orgId)->where('status', 'pending')->count(),
         ];
 
-        return view('admin.payments.index', compact('payments', 'summary'));
+        $runningLoans = Loan::where('organization_id', $orgId)->whereIn('status', ['active', 'disbursed', 'overdue', 'defaulted'])
+            ->where('outstanding_balance', '>', 0)->with('member')->get()->sortBy('member.full_name')->values();
+
+        return view('admin.payments.index', compact('payments', 'summary', 'runningLoans'));
     }
 
     public function verify(Request $request, Payment $payment)
